@@ -57,4 +57,6 @@ export interface CheckContext {
 export interface Hit {
   server: Server;
   message: string;
+  /** Overrides the rule's severity for this hit only. */
+  severity?: Severity;
 }

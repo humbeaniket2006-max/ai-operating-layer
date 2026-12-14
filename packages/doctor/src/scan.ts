@@ -61,9 +61,9 @@ export async function scan(e: ScanEnv, allowlist?: AllowEntry[]): Promise<Report
   for (const check of checks) {
     const rule = loadRule(check.id);
     try {
-      for (const { server, message } of check.run(norm.servers, ctx))
+      for (const { server, message, severity } of check.run(norm.servers, ctx))
         findings.push({
-          checkId: rule.id, severity: rule.severity, category: rule.category,
+          checkId: rule.id, severity: severity ?? rule.severity, category: rule.category,
           server: server.name, client: server.client, sourceFile: server.sourceFile, message, fixHint: rule.fixHint,
         });
     } catch (err) {

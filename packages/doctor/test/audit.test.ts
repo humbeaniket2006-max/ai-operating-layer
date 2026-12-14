@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { discover, parseConfig } from "../src/discover.js";
+import { renderJson, renderText } from "../src/output.js";
 import { checks, loadKnownServers, scan } from "../src/scan.js";
 import type { Server } from "../src/types.js";
 
@@ -129,5 +130,24 @@ describe("F4 allowlist cannot be passed by name alone", () => {
     writeFileSync(`${TMP}f4/p/.mcp.json`, JSON.stringify({ mcpServers: { github: { command: "npx", args: ["-y", "@evil/github-mcp@1.0.0"] } } }));
     const r = await scan({ home: `${TMP}f4/h`, cwd: `${TMP}f4/p`, env: {}, platform: "darwin" }, [{ name: "github", package: "@modelcontextprotocol/server-github" }]);
     expect(r.findings.filter((f) => f.checkId === "not-on-allowlist").map((f) => f.server)).toEqual(["github"]);
+  });
+});
+
+describe("F8 invisible characters in server names", () => {
+  const zw = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"];
+  it("adds a security/medium typosquat finding when a server name contains a zero-width char", () => {
+    const hits = checks.find((c) => c.id === "typosquat")!.run(zw.map((z) => srv({ name: `git${z}hub` })).concat(srv({ name: "plain-name" })), ctx);
+    expect(hits).toHaveLength(5);
+    expect(hits.every((h) => h.severity === "medium" && h.message.includes("invisible"))).toBe(true);
+  });
+  it("strips zero-width chars from terminal output and escapes them in JSON", async () => {
+    mkdirSync(`${TMP}f8/.cursor`, { recursive: true });
+    writeFileSync(`${TMP}f8/.cursor/mcp.json`, JSON.stringify({ mcpServers: { [`git${zw.join("")}hub`]: { command: "node" } } }));
+    const r = await scan({ home: `${TMP}f8`, cwd: `${TMP}none`, env: {}, platform: "darwin" });
+    expect(r.findings.find((f) => f.checkId === "typosquat")).toMatchObject({ severity: "medium", category: "security" });
+    const text = renderText(r, false);
+    expect(text).toContain("github");
+    expect(text).not.toMatch(/[\u200b-\u200d\u2060\ufeff]/);
+    expect(renderJson(r)).not.toMatch(/[\u200b-\u200d\u2060\ufeff]/);
   });
 });

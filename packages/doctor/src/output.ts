@@ -5,7 +5,8 @@ import type { Report } from "./scan.js";
 const CSI = /\x1b\[[0-?]*[ -/]*[@-~]/g;
 const OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?/g;
 const CONTROL = /[\x00-\x1f\x7f-\x9f]/g; // C0, DEL, C1 (includes \n, \r, \t and stray ESC)
-const BIDI = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+// Bidi overrides plus zero-width chars (U+200B-U+200D, U+2060, U+FEFF) that make a name display as another.
+const BIDI = /[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
 
 /** Remove escape sequences, control chars and bidi overrides from a config-derived string. */
 export const sanitize = (s: string): string =>
@@ -13,7 +14,7 @@ export const sanitize = (s: string): string =>
 
 /** JSON for stdout. JSON.stringify escapes C0 but not DEL, C1 or bidi chars: escape those too. Data is unchanged. */
 export const renderJson = (r: Report): string =>
-  JSON.stringify(r, null, 2).replace(/[\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  JSON.stringify(r, null, 2).replace(/[\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 type Fmt = Parameters<typeof styleText>[0];
 
