@@ -231,3 +231,14 @@ describe("ReDoS: 100 KB inputs", () => {
     }
   });
 });
+
+describe("rules/known-servers.json", () => {
+  it("every entry names an https source (npm or PyPI page)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const raw = JSON.parse(readFileSync(new URL("../../../rules/known-servers.json", import.meta.url), "utf8"));
+    for (const list of [raw.packages, raw.names]) {
+      expect(list.length).toBeGreaterThan(0);
+      for (const e of list) expect(e.source, JSON.stringify(e)).toMatch(/^https:\/\/(www\.npmjs\.com\/package|pypi\.org\/project)\//);
+    }
+  });
+});

@@ -31,6 +31,8 @@ function toServer(name: string, cfg: Record<string, unknown>, p: Parsed): Server
   const rawArgs = own(cfg, "args");
   const headers = strMap(own(cfg, "headers"));
   // Codex literal header map; merged so plaintext-secret sees it.
+  // UNVERIFIED: seen only in summaries of https://developers.openai.com/codex/config-reference and
+  // https://developers.openai.com/codex/mcp ("Map of header names to static values"), not in verbatim doc text.
   Object.assign(headers, strMap(own(cfg, "http_headers")));
   const server: Server = {
     name,

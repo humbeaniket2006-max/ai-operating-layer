@@ -35,9 +35,13 @@ export function loadRule(id: string): Rule {
 }
 
 export function loadKnownServers(): CheckContext["knownServers"] {
-  const k = readJson("known-servers.json") as CheckContext["knownServers"];
-  if (!Array.isArray(k?.packages) || !Array.isArray(k?.names)) throw new Error("rules/known-servers.json is invalid");
-  return k;
+  const k = readJson("known-servers.json") as { packages?: unknown; names?: unknown };
+  const names = (list: unknown): string[] => {
+    if (!Array.isArray(list) || !list.every((e) => typeof e?.name === "string" && typeof e?.source === "string"))
+      throw new Error("rules/known-servers.json is invalid");
+    return list.map((e: { name: string }) => e.name);
+  };
+  return { packages: names(k?.packages), names: names(k?.names) };
 }
 
 export interface Report {

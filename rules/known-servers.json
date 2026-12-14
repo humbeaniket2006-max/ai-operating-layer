@@ -1,48 +1,171 @@
 {
-  "$comment": "Well-known official MCP servers used by the typosquat check. packages: npm or PyPI names; names: common server keys.",
+  "$comment": "Well-known MCP servers for the typosquat check. Each entry was confirmed to exist on npm or PyPI on 2026-12-14; several are deprecated upstream but still widely installed, so they stay as typosquat targets.",
   "packages": [
-    "@modelcontextprotocol/server-filesystem",
-    "@modelcontextprotocol/server-memory",
-    "@modelcontextprotocol/server-everything",
-    "@modelcontextprotocol/server-sequential-thinking",
-    "@modelcontextprotocol/server-github",
-    "@modelcontextprotocol/server-gitlab",
-    "@modelcontextprotocol/server-postgres",
-    "@modelcontextprotocol/server-slack",
-    "@modelcontextprotocol/server-puppeteer",
-    "@modelcontextprotocol/server-brave-search",
-    "@modelcontextprotocol/server-google-maps",
-    "@modelcontextprotocol/server-gdrive",
-    "@modelcontextprotocol/server-redis",
-    "mcp-server-fetch",
-    "mcp-server-git",
-    "mcp-server-time",
-    "mcp-server-sqlite",
-    "@playwright/mcp",
-    "@upstash/context7-mcp",
-    "@notionhq/notion-mcp-server",
-    "@sentry/mcp-server",
-    "@stripe/mcp",
-    "@supabase/mcp-server-supabase"
+    {
+      "name": "@modelcontextprotocol/server-filesystem",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem"
+    },
+    {
+      "name": "@modelcontextprotocol/server-memory",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-memory"
+    },
+    {
+      "name": "@modelcontextprotocol/server-everything",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-everything"
+    },
+    {
+      "name": "@modelcontextprotocol/server-sequential-thinking",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-sequential-thinking"
+    },
+    {
+      "name": "@modelcontextprotocol/server-github",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-github"
+    },
+    {
+      "name": "@modelcontextprotocol/server-gitlab",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-gitlab"
+    },
+    {
+      "name": "@modelcontextprotocol/server-postgres",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-postgres"
+    },
+    {
+      "name": "@modelcontextprotocol/server-slack",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-slack"
+    },
+    {
+      "name": "@modelcontextprotocol/server-puppeteer",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-puppeteer"
+    },
+    {
+      "name": "@modelcontextprotocol/server-brave-search",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-brave-search"
+    },
+    {
+      "name": "@modelcontextprotocol/server-google-maps",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-google-maps"
+    },
+    {
+      "name": "@modelcontextprotocol/server-gdrive",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-gdrive"
+    },
+    {
+      "name": "@modelcontextprotocol/server-redis",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-redis"
+    },
+    {
+      "name": "mcp-server-fetch",
+      "source": "https://pypi.org/project/mcp-server-fetch/"
+    },
+    {
+      "name": "mcp-server-git",
+      "source": "https://pypi.org/project/mcp-server-git/"
+    },
+    {
+      "name": "mcp-server-time",
+      "source": "https://pypi.org/project/mcp-server-time/"
+    },
+    {
+      "name": "mcp-server-sqlite",
+      "source": "https://pypi.org/project/mcp-server-sqlite/"
+    },
+    {
+      "name": "@playwright/mcp",
+      "source": "https://www.npmjs.com/package/@playwright/mcp"
+    },
+    {
+      "name": "@upstash/context7-mcp",
+      "source": "https://www.npmjs.com/package/@upstash/context7-mcp"
+    },
+    {
+      "name": "@notionhq/notion-mcp-server",
+      "source": "https://www.npmjs.com/package/@notionhq/notion-mcp-server"
+    },
+    {
+      "name": "@sentry/mcp-server",
+      "source": "https://www.npmjs.com/package/@sentry/mcp-server"
+    },
+    {
+      "name": "@stripe/mcp",
+      "source": "https://www.npmjs.com/package/@stripe/mcp"
+    },
+    {
+      "name": "@supabase/mcp-server-supabase",
+      "source": "https://www.npmjs.com/package/@supabase/mcp-server-supabase"
+    }
   ],
   "names": [
-    "filesystem",
-    "memory",
-    "everything",
-    "sequential-thinking",
-    "github",
-    "gitlab",
-    "postgres",
-    "slack",
-    "puppeteer",
-    "brave-search",
-    "google-maps",
-    "playwright",
-    "context7",
-    "notion",
-    "sentry",
-    "stripe",
-    "supabase",
-    "sqlite"
+    {
+      "name": "filesystem",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem"
+    },
+    {
+      "name": "memory",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-memory"
+    },
+    {
+      "name": "everything",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-everything"
+    },
+    {
+      "name": "sequential-thinking",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-sequential-thinking"
+    },
+    {
+      "name": "github",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-github"
+    },
+    {
+      "name": "gitlab",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-gitlab"
+    },
+    {
+      "name": "postgres",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-postgres"
+    },
+    {
+      "name": "slack",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-slack"
+    },
+    {
+      "name": "puppeteer",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-puppeteer"
+    },
+    {
+      "name": "brave-search",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-brave-search"
+    },
+    {
+      "name": "google-maps",
+      "source": "https://www.npmjs.com/package/@modelcontextprotocol/server-google-maps"
+    },
+    {
+      "name": "playwright",
+      "source": "https://www.npmjs.com/package/@playwright/mcp"
+    },
+    {
+      "name": "context7",
+      "source": "https://www.npmjs.com/package/@upstash/context7-mcp"
+    },
+    {
+      "name": "notion",
+      "source": "https://www.npmjs.com/package/@notionhq/notion-mcp-server"
+    },
+    {
+      "name": "sentry",
+      "source": "https://www.npmjs.com/package/@sentry/mcp-server"
+    },
+    {
+      "name": "stripe",
+      "source": "https://www.npmjs.com/package/@stripe/mcp"
+    },
+    {
+      "name": "supabase",
+      "source": "https://www.npmjs.com/package/@supabase/mcp-server-supabase"
+    },
+    {
+      "name": "sqlite",
+      "source": "https://pypi.org/project/mcp-server-sqlite/"
+    }
   ]
 }
