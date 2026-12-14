@@ -5,7 +5,7 @@ import { parseTree, type Node, type ParseError } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 import type { Finding, ScanEnv } from "./types.js";
 
-export const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_BYTES = 1024 * 1024; // 1 MB: real MCP configs are a few KB
 
 /** How the servers are stored in the file. */
 export type Layout = "claude-json" | "mcpServers" | "servers" | "mcp_servers";

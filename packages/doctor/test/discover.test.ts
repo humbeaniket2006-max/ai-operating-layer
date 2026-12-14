@@ -151,6 +151,8 @@ describe.skipIf(!posix)("readRegularFile special files", () => {
     mkdirSync(`${TMP}dir.json`);
     writeFileSync(`${TMP}big.json`, "");
     truncateSync(`${TMP}big.json`, MAX_BYTES + 1); // sparse file, no real disk use
+    writeFileSync(`${TMP}2mb.json`, "");
+    truncateSync(`${TMP}2mb.json`, 2 * 1024 * 1024);
     writeFileSync(`${TMP}ok.json`, "{}");
     symlinkSync(`${TMP}ok.json`, `${TMP}ok-link.json`);
     writeFileSync(`${TMP}noperm.json`, "{}");
@@ -162,7 +164,11 @@ describe.skipIf(!posix)("readRegularFile special files", () => {
   it("skips a FIFO without hanging", async () => expect(await readRegularFile(`${TMP}fifo.json`)).toEqual({ kind: "not-a-regular-file" }));
   it("skips a symlink to a FIFO without hanging", async () => expect(await readRegularFile(`${TMP}fifo-link.json`)).toEqual({ kind: "not-a-regular-file" }));
   it("skips a directory named like a config", async () => expect(await readRegularFile(`${TMP}dir.json`)).toEqual({ kind: "not-a-regular-file" }));
-  it("skips files over 5 MB", async () => expect(await readRegularFile(`${TMP}big.json`)).toEqual({ kind: "too-large" }));
+  it("skips files over the cap", async () => expect(await readRegularFile(`${TMP}big.json`)).toEqual({ kind: "too-large" }));
+  it("caps config files at 1 MB: a 2 MB file is too large", async () => {
+    expect(MAX_BYTES).toBe(1024 * 1024);
+    expect(await readRegularFile(`${TMP}2mb.json`)).toEqual({ kind: "too-large" });
+  });
   it("treats a dangling symlink (file deleted mid-scan) as missing", async () => expect(await readRegularFile(`${TMP}dangling.json`)).toEqual({ kind: "missing" }));
   it("follows a symlink to a regular file", async () => expect(await readRegularFile(`${TMP}ok-link.json`)).toEqual({ kind: "ok", text: "{}" }));
   it.skipIf(process.getuid?.() === 0)("reports permission denied as unreadable", async () =>
