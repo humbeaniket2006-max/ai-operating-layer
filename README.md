@@ -1,3 +1,5 @@
+![Orgroot](design/images/scene-tablet.jpg)
+
 # orgroot
 
 Orgroot is a self-hosted toolkit for checking how a team's AI tools are set up. It runs on your
