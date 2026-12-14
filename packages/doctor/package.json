@@ -11,8 +11,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('../../rules', 'dist/rules', { recursive: true })\"",
+    "test": "pnpm run build && vitest run",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

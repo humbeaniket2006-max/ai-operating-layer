@@ -20,9 +20,8 @@ export const checks = [
   broadFsRoot, versionDrift, duplicateServer, sharedSecret, notOnAllowlist,
 ];
 
-// shortcut: rules/ is read from the repo next to packages/doctor (same depth from src/ and dist/);
-// upgrade by copying rules into the package when it is published.
-const RULES_DIR = new URL("../../../rules/", import.meta.url);
+// Built: dist/rules/ (copied by `pnpm build`). Run from src/*.ts (tests): the repo's rules/, the source of truth.
+const RULES_DIR = new URL(import.meta.url.endsWith(".ts") ? "../../../rules/" : "./rules/", import.meta.url);
 const readJson = (file: string): unknown => JSON.parse(readFileSync(fileURLToPath(new URL(file, RULES_DIR)), "utf8"));
 
 const SEVERITIES = ["critical", "high", "medium", "low"];

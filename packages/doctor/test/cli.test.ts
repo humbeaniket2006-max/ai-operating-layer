@@ -1,4 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
@@ -120,5 +123,26 @@ describe("cli end to end", () => {
     expect(r.servers.length).toBeGreaterThanOrEqual(10);
     expect(new Set(r.servers.map((s) => s.client)).size).toBeGreaterThanOrEqual(5);
     expect(ms).toBeLessThan(2000);
+  });
+});
+
+// Spawns the built CLI (Doctor itself). `pnpm test` builds first.
+describe("built CLI", () => {
+  const PKG = fileURLToPath(new URL("../", import.meta.url));
+  const env = { HOME: fx("all/home"), USERPROFILE: fx("all/home"), PATH: process.env.PATH ?? "" };
+
+  it("works when dist/ is copied to a temp dir outside the repo (rules are packaged)", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "doctor-dist-"));
+    try {
+      cpSync(join(PKG, "dist"), join(tmp, "dist"), { recursive: true });
+      symlinkSync(join(PKG, "node_modules"), join(tmp, "node_modules"), "dir");
+      writeFileSync(join(tmp, "package.json"), '{ "type": "module" }');
+      const r = spawnSync(process.execPath, [join(tmp, "dist", "cli.js"), "--json"], { cwd: tmp, env, encoding: "utf8" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(1);
+      expect(JSON.parse(r.stdout).findings.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
