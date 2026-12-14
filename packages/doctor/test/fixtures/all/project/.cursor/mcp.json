@@ -2,6 +2,15 @@
   "mcpServers": {
     "local-dev": {
       "url": "http://localhost:3000/mcp"
+    },
+    "openai-dev": {
+      "command": "node",
+      "args": [
+        "/opt/openai-mcp/index.js"
+      ],
+      "env": {
+        "OPENAI_API_KEY": "sk-FAKEtest0000000000000000aaaa"
+      }
     }
   }
 }

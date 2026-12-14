@@ -18,6 +18,8 @@ export interface Source {
   layout: Layout;
   /** Extra context appended to findings from this file and shown in the files list. */
   note?: string;
+  /** Project the file belongs to: cwd for project-scope files. */
+  project?: string;
 }
 
 export interface FileStatus {
@@ -39,8 +41,12 @@ export function sources(e: ScanEnv): Source[] {
   const h = (...s: string[]) => p.join(e.home, ...s);
   const c = (...s: string[]) => p.join(e.cwd, ...s);
   const out: Source[] = [];
-  const add = (client: string, scope: Source["scope"], file: string, format: Source["format"], layout: Layout, note?: string) =>
-    out.push(note ? { client, scope, path: file, format, layout, note } : { client, scope, path: file, format, layout });
+  const add = (client: string, scope: Source["scope"], file: string, format: Source["format"], layout: Layout, note?: string) => {
+    const s: Source = { client, scope, path: file, format, layout };
+    if (note) s.note = note;
+    if (scope === "project") s.project = e.cwd;
+    out.push(s);
+  };
 
   // Claude Code, verified: https://code.claude.com/docs/en/mcp
   // ~/.claude.json holds user scope (top-level mcpServers) and local scope (projects[<path>].mcpServers).

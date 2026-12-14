@@ -154,9 +154,16 @@ describe("version-drift", () => {
 describe("duplicate-server", () => {
   it("flags the same package or URL registered twice", () => {
     expect(run("duplicate-server", [
-      srv({ command: "npx", args: ["-y", "@s/p@1.0.0"] }), srv({ client: "codex", command: "npx", args: ["@s/p@2.0.0"] }),
+      srv({ command: "npx", args: ["-y", "@s/p@1.0.0"] }), srv({ command: "npx", args: ["@s/p@2.0.0"] }),
       srv({ url: "https://x.example/mcp" }), srv({ url: "https://X.example/mcp" }),
     ])).toHaveLength(4);
+  });
+  it("compares only within one load context (one client's global config + one project)", () => {
+    const fs = { client: "claude-code", command: "npx", args: ["-y", "@s/fs@1.0.0"] };
+    expect(run("duplicate-server", [srv({ ...fs, project: "/a" }), srv({ ...fs, project: "/b" })]), "two projects").toEqual([]);
+    expect(run("duplicate-server", [srv(fs), srv({ ...fs, project: "/a" })]).map((h) => h.server.project), "global + project").toEqual([undefined, "/a"]);
+    expect(run("duplicate-server", [srv(fs), srv({ ...fs, client: "cursor" })]), "different clients").toEqual([]);
+    expect(run("duplicate-server", [srv({ ...fs, client: "claude-code+vscode", project: "/a" }), srv({ ...fs, client: "vscode" })]), "shared .mcp.json + vscode global").toHaveLength(2);
   });
   it("does not flag different servers", () => {
     expect(run("duplicate-server", [srv({ command: "npx", args: ["@s/a"] }), srv({ command: "npx", args: ["@s/b"] }), srv({ url: "https://a.example" })])).toEqual([]);
@@ -166,9 +173,15 @@ describe("duplicate-server", () => {
 describe("shared-secret", () => {
   const secret = "sk-FAKEtest0000000000000000aaaa";
   it("flags one secret used in two configs without printing it", () => {
-    const hits = run("shared-secret", [srv({ env: { K: secret } }), srv({ client: "codex", env: { OPENAI_API_KEY: secret } })]);
+    const hits = run("shared-secret", [srv({ env: { K: secret } }), srv({ env: { OPENAI_API_KEY: secret }, project: "/a" })]);
     expect(hits).toHaveLength(2);
     expect(JSON.stringify(hits.map((h) => h.message))).not.toContain("FAKEtest");
+  });
+  it("compares only within one load context", () => {
+    const c = { client: "claude-code", sourceFile: "/home/.claude.json" };
+    expect(run("shared-secret", [srv({ ...c, env: { K: secret }, project: "/a" }), srv({ ...c, env: { K: secret }, project: "/b" })]), "two projects").toEqual([]);
+    expect(run("shared-secret", [srv({ ...c, env: { K: secret } }), srv({ ...c, env: { K: secret }, project: "/a" })]), "global + project").toHaveLength(2);
+    expect(run("shared-secret", [srv({ env: { K: secret } }), srv({ client: "codex", env: { K: secret } })]), "different clients").toEqual([]);
   });
   it("does not flag different secrets or one config", () => {
     const one = srv({ env: { A: secret } });

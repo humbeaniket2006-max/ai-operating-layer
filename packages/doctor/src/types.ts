@@ -7,6 +7,8 @@ export interface Server {
   client: string;
   scope: "global" | "project";
   sourceFile: string;
+  /** Project path the server is loaded for (projects[path] in ~/.claude.json, or cwd for project files). Unset = global. */
+  project?: string;
   transport: Transport;
   command?: string;
   args: string[];

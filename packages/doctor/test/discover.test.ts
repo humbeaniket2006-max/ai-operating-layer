@@ -96,10 +96,14 @@ describe("parseConfig", () => {
 });
 
 describe("normalize", () => {
-  it("reads Claude Code top-level and per-project servers", async () => {
+  it("reads Claude Code top-level and per-project servers, with the project path", async () => {
     const { parsed } = await discover({ home: fx("claude-code/home"), cwd: fx("none"), env: {}, platform: "darwin" });
     const { servers } = normalize(parsed);
-    expect(servers.map((s) => `${s.name}:${s.scope}:${s.transport}`)).toEqual(["github:global:stdio", "sentry:global:http", "postgres:project:stdio"]);
+    expect(servers.map((s) => `${s.name}:${s.scope}:${s.transport}:${s.project}`)).toEqual(["github:global:stdio:undefined", "sentry:global:http:undefined", "postgres:project:stdio:/work/app"]);
+  });
+  it("sets project = cwd for project-scope files", async () => {
+    const { parsed } = await discover({ home: fx("shared/home"), cwd: fx("shared/project"), env: {}, platform: "darwin" });
+    expect(normalize(parsed).servers.every((s) => s.project === fx("shared/project"))).toBe(true);
   });
   it("reads Windsurf serverUrl and Codex TOML", async () => {
     const ws = normalize((await discover({ home: fx("windsurf/home"), cwd: fx("none"), env: {}, platform: "darwin" })).parsed).servers;

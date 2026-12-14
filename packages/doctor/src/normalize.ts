@@ -44,6 +44,7 @@ function toServer(name: string, cfg: Record<string, unknown>, p: Parsed): Server
   };
   if (command !== undefined) server.command = command;
   if (url !== undefined) server.url = url;
+  if (s.project !== undefined) server.project = s.project;
   return server;
 }
 
@@ -81,10 +82,8 @@ export function normalize(parsed: Parsed[]): { servers: Server[]; findings: Find
       case "claude-json": {
         addMap(p, own(d, "mcpServers"), "mcpServers");
         const projects = own(d, "projects");
-        // shortcut: project entries keep sourceFile = ~/.claude.json without the project path, so shared-secret
-        // cannot tell two projects in this file apart; upgrade by adding a project field to Server.
         if (isObj(projects)) for (const [proj, cfg] of Object.entries(projects)) {
-          if (isObj(cfg)) addMap({ source: { ...p.source, scope: "project" }, data: cfg }, own(cfg, "mcpServers"), `projects[${JSON.stringify(proj)}].mcpServers`);
+          if (isObj(cfg)) addMap({ source: { ...p.source, scope: "project", project: proj }, data: cfg }, own(cfg, "mcpServers"), `projects[${JSON.stringify(proj)}].mcpServers`);
         }
         break;
       }
@@ -125,4 +124,51 @@ export function packageOf(s: Server): { runner: string; name: string; version?: 
   }
   const at = spec.lastIndexOf("@");
   return at > 0 ? { runner, name: spec.slice(0, at), version: spec.slice(at + 1) } : { runner, name: spec };
+}
+
+/**
+ * For items that share a key (same server, same secret): the other items each one is loaded together with.
+ * A load context is one client's global config plus one project, so items in different clients, or in two
+ * different projects, never load together. At most 4 others per item are returned (callers print 3, then "more"),
+ * which keeps this linear when a config repeats one server thousands of times.
+ */
+export function loadedTogether<T extends { server: Server }>(items: T[]): Map<T, T[]> {
+  const byClient = new Map<string, { global: T[]; projects: Map<string, T[]> }>();
+  for (const it of items)
+    for (const c of it.server.client.split("+")) {
+      let b = byClient.get(c);
+      if (!b) byClient.set(c, (b = { global: [], projects: new Map() }));
+      const p = it.server.project;
+      if (p === undefined) b.global.push(it);
+      else {
+        const list = b.projects.get(p);
+        if (list) list.push(it);
+        else b.projects.set(p, [it]);
+      }
+    }
+  const out = new Map<T, T[]>();
+  for (const it of items) {
+    const others: T[] = [];
+    const take = (list: T[] | undefined) => {
+      for (const o of list ?? []) {
+        if (others.length >= 4) return;
+        if (o !== it && !others.includes(o)) others.push(o);
+      }
+    };
+    for (const c of it.server.client.split("+")) {
+      const b = byClient.get(c)!;
+      if (it.server.project !== undefined) {
+        take(b.projects.get(it.server.project));
+        take(b.global);
+      } else {
+        take(b.global);
+        for (const list of b.projects.values()) {
+          if (others.length >= 4) break;
+          take(list);
+        }
+      }
+    }
+    if (others.length) out.set(it, others);
+  }
+  return out;
 }

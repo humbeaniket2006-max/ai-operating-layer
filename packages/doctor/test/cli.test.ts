@@ -35,7 +35,7 @@ describe("cli end to end", () => {
     expect(code).toBe(1);
     const r = JSON.parse(out);
     expect(Object.keys(r.scores).sort()).toEqual(["auth", "cost", "headline", "reliability", "security"]);
-    expect(r.servers).toHaveLength(12);
+    expect(r.servers).toHaveLength(13);
     for (const f of r.findings)
       expect(Object.keys(f).sort()).toEqual(["category", "checkId", "client", "fixHint", "message", "server", "severity", "sourceFile"]);
     const ids = new Set(r.findings.map((f: { checkId: string }) => f.checkId));
