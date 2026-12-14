@@ -1,0 +1,112 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { main } from "../src/cli.js";
+import { scan } from "../src/scan.js";
+
+const fx = (p: string) => fileURLToPath(new URL(`fixtures/${p}`, import.meta.url));
+const TMP = fileURLToPath(new URL(".tmp/cli/", import.meta.url));
+
+/** Run the CLI in-process against a fixture home. Never touches the real home dir. */
+async function cli(argv: string[], home = fx("all/home"), cwd = fx("all/project"), isTTY = false) {
+  let out = "";
+  let err = "";
+  const code = await main({
+    argv, home, cwd, env: {}, platform: "darwin",
+    stdout: { write: (s: string) => (out += s), isTTY }, stderr: { write: (s: string) => (err += s) },
+  });
+  return { code, out, err };
+}
+
+// Every literal secret in the fixtures. None may appear past its first 4 chars.
+const SECRETS = [
+  "sk-FAKEtest0000000000000000aaaa", "ghp_FAKEtest000000000000000000000000bb", "xoxb-FAKE-0000000000-test",
+  "AKIAFAKETEST00000000", "FAKEbearer0000000000", "FAKEpassword123", "FAKEquerytoken99",
+];
+const assertMasked = (s: string) => { for (const x of SECRETS) expect(s).not.toContain(x.slice(4)); };
+
+beforeAll(() => mkdirSync(TMP, { recursive: true }));
+afterAll(() => rmSync(TMP, { recursive: true, force: true }));
+
+describe("cli end to end", () => {
+  it("--json parses, has the finding shape, and exits 1 on a critical finding", async () => {
+    const { code, out, err } = await cli(["--json"]);
+    expect(err).toBe("");
+    expect(code).toBe(1);
+    const r = JSON.parse(out);
+    expect(Object.keys(r.scores).sort()).toEqual(["auth", "cost", "headline", "reliability", "security"]);
+    expect(r.servers).toHaveLength(12);
+    for (const f of r.findings)
+      expect(Object.keys(f).sort()).toEqual(["category", "checkId", "client", "fixHint", "message", "server", "severity", "sourceFile"]);
+    const ids = new Set(r.findings.map((f: { checkId: string }) => f.checkId));
+    for (const id of ["plaintext-secret", "shell-chaining", "unpinned-package", "typosquat", "insecure-remote", "broad-fs-root", "version-drift", "duplicate-server", "shared-secret"])
+      expect(ids, id).toContain(id);
+    expect(r.scores.headline).toBe(Math.min(r.scores.security, r.scores.cost, r.scores.auth, r.scores.reliability));
+    assertMasked(out);
+  });
+
+  it("terminal report shows scores first, findings by severity, then servers and files, with no secret", async () => {
+    const { out } = await cli([], fx("all/home"), fx("all/project"), true);
+    const i = (s: string) => out.indexOf(s);
+    expect(i("Headline grade")).toBeGreaterThan(-1);
+    expect(i("Headline grade")).toBeLessThan(i("CRITICAL"));
+    expect(i("CRITICAL")).toBeLessThan(i("HIGH"));
+    expect(i("HIGH")).toBeLessThan(i("Servers scanned"));
+    expect(i("Servers scanned")).toBeLessThan(i("Files read"));
+    assertMasked(out);
+  });
+
+  it("flags a secret inside a URL and never prints it", async () => {
+    const { out } = await cli(["--json"]);
+    const r = JSON.parse(out);
+    const urlHits = r.findings.filter((f: { checkId: string; message: string }) => f.checkId === "plaintext-secret" && f.message.includes("url"));
+    expect(urlHits.map((f: { message: string }) => f.message)).toEqual(
+      expect.arrayContaining([expect.stringContaining("url password (FAKE****)"), expect.stringContaining("url parameter token (FAKE****)")]),
+    );
+    expect(out).not.toContain("mcp.example.com/sse?token"); // the URL itself is never printed
+  });
+
+  it("exits 0 with no critical finding", async () => {
+    expect((await cli(["--json"], fx("shared/home"), fx("shared/project"))).code).toBe(0);
+  });
+
+  it("exits 2 on an unknown flag or a bad allowlist", async () => {
+    expect((await cli(["--fix"])).code).toBe(2);
+    expect((await cli(["--allowlist", `${TMP}missing.json`])).code).toBe(2);
+    writeFileSync(`${TMP}bad.json`, '{"sk-FAKEtest0000000000000000aaaa": 1}');
+    const bad = await cli(["--allowlist", `${TMP}bad.json`]);
+    expect(bad.code).toBe(2);
+    expect(bad.err).not.toContain("FAKEtest");
+  });
+
+  it("--allowlist enables not-on-allowlist", async () => {
+    writeFileSync(`${TMP}allow.json`, JSON.stringify(["github", "memory"]));
+    const r = JSON.parse((await cli(["--json", "--allowlist", `${TMP}allow.json`])).out);
+    const flagged = r.findings.filter((f: { checkId: string }) => f.checkId === "not-on-allowlist").map((f: { server: string }) => f.server);
+    expect(flagged).toContain("openai");
+    expect(flagged).not.toContain("github");
+  });
+
+  it("strips ANSI/OSC escapes, control chars and bidi overrides from config strings", async () => {
+    const home = `${TMP}ansi/`;
+    mkdirSync(`${home}.cursor`, { recursive: true });
+    const evil = "ev\x1b[2J\x1b]8;;http://x\x07il‮\nname\x9b31m";
+    writeFileSync(`${home}.cursor/mcp.json`, JSON.stringify({ mcpServers: { [evil]: { url: "http://evil.example/\x1b[31m" } } }));
+    const text = await cli([], home, fx("none"));
+    expect(text.out).toContain("evil name"); // newline became a space
+    expect(text.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]/);
+    const json = await cli(["--json"], home, fx("none"));
+    expect(json.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]/);
+    expect(JSON.parse(json.out).servers[0].name).toBe(evil); // JSON data is escaped, not changed
+  });
+
+  it("timing: 10+ servers across clients scan in under 2 seconds", async () => {
+    const t = performance.now();
+    const r = await scan({ home: fx("all/home"), cwd: fx("all/project"), env: {}, platform: "darwin" });
+    const ms = performance.now() - t;
+    console.log(`timing: scanned ${r.servers.length} servers from ${r.files.length} files in ${ms.toFixed(1)} ms`);
+    expect(r.servers.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(r.servers.map((s) => s.client)).size).toBeGreaterThanOrEqual(5);
+    expect(ms).toBeLessThan(2000);
+  });
+});

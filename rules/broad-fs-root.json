@@ -1,0 +1,9 @@
+{
+  "id": "broad-fs-root",
+  "title": "Filesystem access to a root or home folder",
+  "owasp": "MCP02",
+  "category": "security",
+  "severity": "high",
+  "description": "An argument grants a server access to a filesystem root (/, C:\\) or the whole home folder (~, %USERPROFILE%). The server, and any prompt injection reaching it, can read or change far more than it needs.",
+  "fixHint": "Pass only the project folders the server needs."
+}

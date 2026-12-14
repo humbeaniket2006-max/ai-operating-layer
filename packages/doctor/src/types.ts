@@ -1,0 +1,57 @@
+export type Severity = "critical" | "high" | "medium" | "low";
+export type Category = "security" | "cost" | "auth" | "reliability";
+export type Transport = "stdio" | "http" | "sse";
+
+export interface Server {
+  name: string;
+  client: string;
+  scope: "global" | "project";
+  sourceFile: string;
+  transport: Transport;
+  command?: string;
+  args: string[];
+  env: Record<string, string>;
+  url?: string;
+  headers: Record<string, string>;
+}
+
+export interface Finding {
+  checkId: string;
+  severity: Severity;
+  category: Category;
+  server: string;
+  client: string;
+  sourceFile: string;
+  message: string;
+  fixHint: string;
+}
+
+export interface Rule {
+  id: string;
+  title: string;
+  owasp: string | null;
+  category: Category;
+  severity: Severity;
+  description: string;
+  fixHint: string;
+}
+
+/** Everything discovery needs from the outside world, injectable for tests. */
+export interface ScanEnv {
+  home: string;
+  cwd: string;
+  env: Record<string, string | undefined>;
+  platform: NodeJS.Platform;
+}
+
+export interface CheckContext {
+  home: string;
+  knownServers: { packages: string[]; names: string[] };
+  allowlist?: string[];
+}
+
+/** A check returns the servers it flags; scan.ts adds the rule metadata. */
+export interface Hit {
+  server: Server;
+  message: string;
+}

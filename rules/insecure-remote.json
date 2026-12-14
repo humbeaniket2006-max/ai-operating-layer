@@ -1,0 +1,9 @@
+{
+  "id": "insecure-remote",
+  "title": "Remote server over plain HTTP",
+  "owasp": "MCP07",
+  "category": "auth",
+  "severity": "high",
+  "description": "A remote server URL uses http:// to a host that is not localhost. Requests, tokens and tool results travel unencrypted and can be read or changed on the network.",
+  "fixHint": "Use an https:// URL. Plain http:// is acceptable only for localhost or 127.0.0.1."
+}

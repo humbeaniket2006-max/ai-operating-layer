@@ -1,0 +1,6 @@
+packages:
+  - "packages/*"
+
+# Refuse versions published less than 24 hours ago (minutes).
+# https://pnpm.io/settings/dependency-resolution#minimumreleaseage
+minimumReleaseAge: 1440

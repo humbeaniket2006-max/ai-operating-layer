@@ -1,0 +1,9 @@
+{
+  "id": "version-drift",
+  "title": "Same server pinned to different versions",
+  "owasp": null,
+  "category": "reliability",
+  "severity": "low",
+  "description": "The same package is pinned to different versions in different configs. Behaviour then depends on which client you use.",
+  "fixHint": "Pin the same version everywhere, or remove the stale entry."
+}

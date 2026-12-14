@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "C:\\Program Files\\nodejs\\npx.cmd",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2025.8.21",
+        "C:\\"
+      ]
+    },
+    "tools": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "C:\\tools\\server.exe"
+      ]
+    }
+  }
+}

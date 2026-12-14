@@ -1,0 +1,9 @@
+{
+  "id": "shell-chaining",
+  "title": "Server launched through a shell or with chaining",
+  "owasp": "MCP05",
+  "category": "security",
+  "severity": "high",
+  "description": "The server command runs a shell with a command string (bash -c, sh -c, cmd /c, powershell -c) or contains ; && || or |. A shell string can run more than the server, and is easy to hide extra commands in.",
+  "fixHint": "Call the server executable directly with command and args, without a shell or chaining characters."
+}

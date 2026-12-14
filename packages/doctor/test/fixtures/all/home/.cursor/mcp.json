@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "openai": {
+      "command": "node",
+      "args": [
+        "/opt/openai-mcp/index.js"
+      ],
+      "env": {
+        "OPENAI_API_KEY": "sk-FAKEtest0000000000000000aaaa"
+      }
+    },
+    "file-system": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesytem@1.0.0",
+        "/"
+      ]
+    }
+  }
+}

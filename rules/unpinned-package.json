@@ -1,0 +1,9 @@
+{
+  "id": "unpinned-package",
+  "title": "Package version not pinned",
+  "owasp": "MCP04",
+  "category": "reliability",
+  "severity": "medium",
+  "description": "The server is fetched by npx, uvx or pip without an exact version, or with @latest. Each start can run a different, possibly compromised, release without review.",
+  "fixHint": "Pin an exact version, for example npx -y some-mcp-server@1.2.3 or uvx some-mcp-server==1.2.3, and update it on purpose."
+}

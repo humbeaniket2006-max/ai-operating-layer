@@ -1,0 +1,3 @@
+[mcp_servers.ok]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.41"]

@@ -1,0 +1,14 @@
+model = "gpt-5"
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp@1.0.14"]
+
+[mcp_servers.docs]
+command = "bash"
+args = ["-c", "cd /srv/docs && node server.js"]
+
+[mcp_servers.aws]
+command = "uvx"
+args = ["awslabs.aws-api-mcp-server"]
+env = { AWS_ACCESS_KEY_ID = "AKIAFAKETEST00000000", AWS_REGION = "us-east-1" }

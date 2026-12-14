@@ -1,0 +1,9 @@
+{
+  "id": "not-on-allowlist",
+  "title": "Server not on the allowlist",
+  "owasp": "MCP09",
+  "category": "security",
+  "severity": "medium",
+  "description": "The server name is not in the allowlist passed with --allowlist. Unreviewed servers can expose tools and data that nobody approved.",
+  "fixHint": "Remove the server, or review it and add its name to the allowlist."
+}
