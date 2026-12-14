@@ -24,7 +24,7 @@ export function renderText(r: Report, color: boolean): string {
   const scoreFmt = (n: number): Fmt => (n >= 90 ? "green" : n >= 70 ? "yellow" : "red");
   const out: string[] = [];
   const { scores } = r;
-  out.push(c("bold", "PLATFORM Doctor: MCP config report"), "");
+  out.push(c("bold", "Orgroot Doctor: MCP config report"), "");
   out.push(`Headline grade: ${c(["bold", scoreFmt(scores.headline)].flat() as Fmt, `${scores.headline}/100`)} (lowest sub-score)`);
   for (const k of ["security", "cost", "auth", "reliability"] as const)
     out.push(`  ${k.padEnd(12)} ${c(scoreFmt(scores[k]), String(scores[k]).padStart(3))}`);

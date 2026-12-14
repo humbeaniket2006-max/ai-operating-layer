@@ -183,7 +183,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@orgroot/doctor':
+        specifier: workspace:*
+        version: link:packages/doctor
 
   packages/doctor:
     dependencies:

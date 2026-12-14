@@ -35,15 +35,18 @@ async function readAllowlist(file: string): Promise<AllowEntry[]> {
   });
 }
 
-/** Returns the exit code: 0 ok, 1 critical finding, 2 internal error. */
+const USAGE = "usage: orgroot doctor [--json] [--allowlist <file>]";
+
+/** `orgroot doctor [flags]`. Returns the exit code: 0 ok, 1 critical finding, 2 internal error. */
 export async function main(io: Io): Promise<number> {
   try {
-    const { values } = parseArgs({
+    const { values, positionals } = parseArgs({
       args: io.argv,
       options: { json: { type: "boolean" }, allowlist: { type: "string" } },
       strict: true,
-      allowPositionals: false,
+      allowPositionals: true,
     });
+    if (positionals.length !== 1 || positionals[0] !== "doctor") throw new Error(USAGE);
     const allowlist = values.allowlist === undefined ? undefined : await readAllowlist(values.allowlist);
     const report = await scan(io, allowlist);
     const color = !values.json && io.stdout.isTTY === true && !io.env.NO_COLOR;
@@ -52,7 +55,7 @@ export async function main(io: Io): Promise<number> {
     return report.findings.some((f) => f.severity === "critical") ? 1 : 0;
   } catch (err) {
     // Message only, never a stack trace. Our messages do not include config content.
-    io.stderr.write(`PLATFORM-doctor: ${sanitize(err instanceof Error ? err.message : "internal error")}\n`);
+    io.stderr.write(`orgroot: ${sanitize(err instanceof Error ? err.message : "internal error")}\n`);
     return 2;
   }
 }

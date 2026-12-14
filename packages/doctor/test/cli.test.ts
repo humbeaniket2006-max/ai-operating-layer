@@ -15,7 +15,7 @@ async function cli(argv: string[], home = fx("all/home"), cwd = fx("all/project"
   let out = "";
   let err = "";
   const code = await main({
-    argv, home, cwd, env: {}, platform: "darwin",
+    argv: ["doctor", ...argv], home, cwd, env: {}, platform: "darwin",
     stdout: { write: (s: string) => (out += s), isTTY }, stderr: { write: (s: string) => (err += s) },
   });
   return { code, out, err };
@@ -50,6 +50,7 @@ describe("cli end to end", () => {
   it("terminal report shows scores first, findings by severity, then servers and files, with no secret", async () => {
     const { out } = await cli([], fx("all/home"), fx("all/project"), true);
     const i = (s: string) => out.indexOf(s);
+    expect(out.startsWith("\x1b[1mOrgroot Doctor") || out.startsWith("Orgroot Doctor")).toBe(true);
     expect(i("Headline grade")).toBeGreaterThan(-1);
     expect(i("Headline grade")).toBeLessThan(i("CRITICAL"));
     expect(i("CRITICAL")).toBeLessThan(i("HIGH"));
@@ -79,6 +80,21 @@ describe("cli end to end", () => {
     const bad = await cli(["--allowlist", `${TMP}bad.json`]);
     expect(bad.code).toBe(2);
     expect(bad.err).not.toContain("FAKEtest");
+  });
+
+  it("requires the doctor subcommand: missing or unknown exits 2 with usage", async () => {
+    let err = "";
+    const io = { home: fx("all/home"), cwd: fx("all/project"), env: {}, platform: "darwin" as const,
+      stdout: { write: () => true }, stderr: { write: (s: string) => (err += s) } };
+    for (const argv of [[], ["--json"], ["scan"], ["doctor", "extra"]]) {
+      err = "";
+      expect(await main({ ...io, argv }), JSON.stringify(argv)).toBe(2);
+      expect(err).toContain("usage: orgroot doctor [--json] [--allowlist <file>]");
+    }
+  });
+
+  it("prefixes errors with the orgroot command name", async () => {
+    expect((await cli(["--fix"])).err).toMatch(/^orgroot: /);
   });
 
   it("--allowlist enables not-on-allowlist", async () => {
@@ -131,7 +147,7 @@ describe("built CLI", () => {
   const env = { HOME: fx("all/home"), USERPROFILE: fx("all/home"), PATH: process.env.PATH ?? "" };
 
   it("node dist/cli.js --json against a fixture home: JSON shape and exit code", () => {
-    const r = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "--json"], { cwd: fx("all/project"), env, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "doctor", "--json"], { cwd: fx("all/project"), env, encoding: "utf8" });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(1); // fixture has critical findings
     const out = JSON.parse(r.stdout);
@@ -140,7 +156,7 @@ describe("built CLI", () => {
     for (const f of out.findings)
       expect(Object.keys(f).sort()).toEqual(["category", "checkId", "client", "fixHint", "message", "server", "severity", "sourceFile"]);
     expect(r.stdout).not.toContain("FAKEtest0000");
-    const clean = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "--json"], { cwd: fx("shared/project"), env: { ...env, HOME: fx("shared/home") }, encoding: "utf8" });
+    const clean = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "doctor", "--json"], { cwd: fx("shared/project"), env: { ...env, HOME: fx("shared/home") }, encoding: "utf8" });
     expect(clean.status).toBe(0);
   });
 
@@ -150,7 +166,7 @@ describe("built CLI", () => {
       cpSync(join(PKG, "dist"), join(tmp, "dist"), { recursive: true });
       symlinkSync(join(PKG, "node_modules"), join(tmp, "node_modules"), "dir");
       writeFileSync(join(tmp, "package.json"), '{ "type": "module" }');
-      const r = spawnSync(process.execPath, [join(tmp, "dist", "cli.js"), "--json"], { cwd: tmp, env, encoding: "utf8" });
+      const r = spawnSync(process.execPath, [join(tmp, "dist", "cli.js"), "doctor", "--json"], { cwd: tmp, env, encoding: "utf8" });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(1);
       expect(JSON.parse(r.stdout).findings.length).toBeGreaterThan(0);

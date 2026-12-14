@@ -1,11 +1,11 @@
 {
-  "name": "@PLATFORM/doctor",
+  "name": "@orgroot/doctor",
   "version": "0.0.0",
-  "description": "Read-only scanner for MCP client configs",
+  "description": "Read-only scanner for MCP client configs (orgroot doctor)",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "PLATFORM-doctor": "dist/cli.js"
+    "orgroot": "dist/cli.js"
   },
   "engines": {
     "node": ">=22"

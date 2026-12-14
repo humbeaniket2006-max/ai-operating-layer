@@ -28,4 +28,5 @@ Keep them small and focused. Describe what changed and how you tested it.
 Run `pnpm build && pnpm test && pnpm lint` before opening one.
 
 By contributing you agree that your contribution is licensed under the
-license of the module you change (Apache-2.0 for Doctor).
+license of the part you change: AGPL-3.0-only for `apps/server`, Apache-2.0 for
+everything else (including `packages/doctor` and `rules/`).
