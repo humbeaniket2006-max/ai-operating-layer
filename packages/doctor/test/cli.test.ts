@@ -131,6 +131,20 @@ describe("built CLI", () => {
   const PKG = fileURLToPath(new URL("../", import.meta.url));
   const env = { HOME: fx("all/home"), USERPROFILE: fx("all/home"), PATH: process.env.PATH ?? "" };
 
+  it("node dist/cli.js --json against a fixture home: JSON shape and exit code", () => {
+    const r = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "--json"], { cwd: fx("all/project"), env, encoding: "utf8" });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(1); // fixture has critical findings
+    const out = JSON.parse(r.stdout);
+    expect(Object.keys(out).sort()).toEqual(["errors", "files", "findings", "scores", "servers"]);
+    expect(out.servers).toHaveLength(13);
+    for (const f of out.findings)
+      expect(Object.keys(f).sort()).toEqual(["category", "checkId", "client", "fixHint", "message", "server", "severity", "sourceFile"]);
+    expect(r.stdout).not.toContain("FAKEtest0000");
+    const clean = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "--json"], { cwd: fx("shared/project"), env: { ...env, HOME: fx("shared/home") }, encoding: "utf8" });
+    expect(clean.status).toBe(0);
+  });
+
   it("works when dist/ is copied to a temp dir outside the repo (rules are packaged)", () => {
     const tmp = mkdtempSync(join(tmpdir(), "doctor-dist-"));
     try {
