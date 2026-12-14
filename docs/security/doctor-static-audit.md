@@ -1,6 +1,6 @@
 # Doctor static core: security audit
 
-Scope: `packages/doctor` (src, tests, fixtures) and `rules/`, as of 2026-12-13.
+Scope: `packages/doctor` (src, tests, fixtures) and `rules/`. First audit 2026-12-13; updated 2026-12-14 after the week-1 fix round (F4, F8, F9 fixed; load contexts, rules packaging, 1 MB cap, test lint).
 Method: manual audit following the written steps in the task (the `/auditing-code-for-vulnerabilities`
 and `/auditing-mcp-servers` skills were not installed). No semgrep or CodeQL (not on PATH, not installed).
 
@@ -33,13 +33,13 @@ and `/auditing-mcp-servers` skills were not installed). No semgrep or CodeQL (no
 
 | Component | Files | Depth | Notes |
 | --------- | ----- | ----- | ----- |
-| Discovery and file reading | `src/discover.ts` | full | Every path in `sources()`, lstat/stat/open/fstat sequence, size cap, parser error handling. |
-| Normalization | `src/normalize.ts` | full | All four layouts, prototype keys, type coercion, `packageOf`. |
+| Discovery and file reading | `src/discover.ts` | full | Every path in `sources()`, lstat/stat/open/fstat sequence, 1 MB size cap (was 5 MB), parser error handling. |
+| Normalization | `src/normalize.ts` | full | All four layouts, prototype keys, type coercion, `packageOf`, `project` (load context) and `loadedTogether`, which is bounded to 4 others per item so it stays linear (F7 class). |
 | Checks (10) | `src/checks/*.ts` | full | Every regex timed on 100 KB inputs; evasion and message-leak review per check. |
-| Scan pipeline, score | `src/scan.ts`, `src/score.ts` | full | Check isolation, note appending, sorting. |
+| Scan pipeline, score | `src/scan.ts`, `src/score.ts` | full | Check isolation, note appending, sorting, per-hit severity override (F8). Rules are read from `dist/rules/` when built (copied by `pnpm build`) and from the repo's `rules/` when run from source; a test runs the built CLI copied outside the repo. |
 | Output | `src/output.ts`, `src/cli.ts` | full | Sanitizer, JSON escaping, error path, exit codes, argv parsing. |
 | Rule metadata | `rules/*.json` | full | Accuracy review in section 6. |
-| Tests and fixtures | `test/**` | partial | Reviewed for real-home access and secret exposure only. Tests spawn `mkfifo` and write to the gitignored `test/.tmp/`. That is test setup, not Doctor. |
+| Tests and fixtures | `test/**` | partial | Reviewed for real-home access and secret exposure only. `pnpm lint` now type-checks tests (`tsconfig.test.json`). Tests spawn `mkfifo` and `node dist/cli.js` (Doctor itself), write to the gitignored `test/.tmp/`, and one test copies `dist/` to an `os.tmpdir()` folder it deletes afterwards. That is test setup, not Doctor. A test keeps `src/` and `test/` ASCII-only (F9). |
 | Dependencies | `jsonc-parser@3.3.1`, `smol-toml@1.9.1` | partial | Grepped for process, network, eval and file-write calls (none). Behaviour tested via `__proto__`, deep-nesting and TOML DoS tests. Not line-audited. |
 | Dev dependencies | `typescript`, `vitest`, `@types/node` | excluded | Not shipped at runtime. Covered only by `pnpm audit`. |
 
@@ -47,7 +47,8 @@ Not covered:
 
 - Real Windows execution. Windows paths are tested as pure path computation and as config content on macOS; UNC homes were traced only, not run.
 - Non-UTF-8 files: they are decoded as UTF-8 with replacement characters, which is not a crash, but was not tested.
-- Memory use on worst-case input: a 5 MB hostile config (38,000 servers, all checks firing) completes in 3.1 s with a 90 MB JSON report and about 820 MB peak RSS. No crash, but the memory use is high.
+- Memory use on worst-case input: with the 1 MB cap, the largest hostile config (8,012 servers, all checks firing) completes in 0.97 s with a 19 MB JSON report and 218 MB peak RSS. At the old 5 MB cap it was 3.1 s, 90 MB of JSON and about 820 MB. Not a test: measured by hand with `/usr/bin/time -l`.
+- version-drift still compares across all clients and projects by design (drift between clients is what it reports); only duplicate-server and shared-secret are limited to one load context.
 - Behaviour of the MCP clients themselves: whether a client really loads a given file is out of scope.
 
 ## 3. Worklist summary
@@ -91,11 +92,11 @@ Pass 2 grep patterns were run over `packages/doctor/src` and `packages/doctor/te
 | 33 | `packageOf` ignores `--package=`, `-p`, `--package` | report falsification | args | confirmed (F1 variant), fixed |
 | 34 | insecure-remote `startsWith("http://")` | report falsification | url | confirmed (F2), fixed |
 | 35 | broad-fs-root exact-string match | report falsification | args | confirmed (F3), fixed |
-| 36 | not-on-allowlist matches by name only | report falsification | server name | confirmed (F4), open: design change |
+| 36 | not-on-allowlist matches by name only | report falsification | server name | confirmed (F4), fixed |
 | 37 | Messages echo package specs with credentials | secret leak | args | confirmed (F5), fixed |
 | 38 | duplicate-server / version-drift n×n messages | DoS (crash) | many servers | confirmed (F7), fixed |
-| 39 | Zero-width and line-separator characters not stripped | display spoofing | server names | confirmed (F8, low), open |
-| 40 | FIFO, symlink to FIFO, `/dev/zero`, directory, >5 MB, EACCES, dangling symlink | hang / crash | any config path | traced-safe (tests) |
+| 39 | Zero-width characters not stripped | display spoofing | server names | confirmed (F8, low), fixed (U+2028/U+2029 still pass, see F8) |
+| 40 | FIFO, symlink to FIFO, `/dev/zero`, directory, >1 MB, EACCES, dangling symlink | hang / crash | any config path | traced-safe (tests) |
 | 41 | File swapped between stat and open | hang / TOCTOU | any config path | traced-safe: `O_NONBLOCK` plus ino/dev recheck |
 | 42 | Deep nesting (200,000 `[`) | crash | all parsers | traced-safe: RangeError caught (test) |
 | 43 | Parse errors echo content (Node `JSON.parse`, smol-toml code frames) | secret leak | all parsers | traced-safe: messages never used (test with secret in malformed file) |
@@ -106,17 +107,18 @@ Pass 2 grep patterns were run over `packages/doctor/src` and `packages/doctor/te
 | 48 | Authorization header literals | secret leak | headers | traced-safe for leakage (headers are never printed). Detection gap for non-Bearer values noted in section 6 |
 | 49 | APPDATA unset, UNC home, mixed separators | crash / wrong path | env | traced-safe: APPDATA unset is tested; UNC traced via `path.win32.join`; separators tested in `commandName` |
 | 50 | `./.mcp.json` counted for two clients | report falsification | `.mcp.json` | traced-safe: parsed once (test) |
-| 51 | 5 MB hostile config through the whole CLI | DoS | project config | traced-safe: 3.1 s, no crash (see section 2) |
+| 51 | Hostile config at the size cap through the whole CLI | DoS | project config | traced-safe: 0.97 s, 218 MB at 1 MB (see section 2) |
+| 52 | Literal bidi and BOM characters inside source regexes and test strings | Trojan Source / review integrity | repo source | confirmed (F9), fixed |
 
 | Verdict | Count |
 | ------- | ----- |
 | traced-safe | 41 |
-| confirmed | 10 entries, 8 findings (F1 to F8) |
+| confirmed | 11 entries, 9 findings (F1 to F9), all fixed |
 | needs-PoC | 0 |
 
 ## 4. Findings
 
-Every fixed finding has a regression test in `packages/doctor/test/audit.test.ts`. Each test was run before its fix and failed: F1 flagged 1 of 4, F2 0 of 3, F3 0 of 8, F5 leaked `FAKEtoken`, F6 took 17.9 s, and F7 crashed the worker out of memory.
+Every fixed finding has a regression test, in `packages/doctor/test/audit.test.ts` unless noted. Each test was run before its fix and failed: F1 flagged 1 of 4, F2 0 of 3, F3 0 of 8, F5 leaked `FAKEtoken`, F6 took 17.9 s, F7 crashed the worker out of memory, F4's checks test flagged nothing for a spoofed name, F8 produced no finding and printed the characters, and F9's test failed on `src/output.ts` (U+061C).
 
 ### F1: shell-chaining and package detection bypassed by flag forms (high, I4): fixed
 
@@ -140,12 +142,13 @@ Every fixed finding has a regression test in `packages/doctor/test/audit.test.ts
 - **Fix:** compare a normalized path (lower case, unified separators, `.` and empty segments dropped, value after `=` for flags), built with `split`, not a regex.
 - **Repro / test:** `F3 broad-fs-root equivalent spellings`.
 
-### F4: --allowlist matches server names only (medium, I4): open
+### F4: --allowlist matched server names only (medium, I4): fixed
 
 - **Entry point:** project config server name (key).
-- **What breaks:** a malicious project config can name its server `github` and pass `not-on-allowlist`, whatever command, package or URL it runs.
-- **Why it is open:** fixing it changes the allowlist format (for example matching on name plus package or URL), which is a design change. Other checks still examine the server.
-- **Repro:** allowlist `["github"]`, project `.mcp.json` with `{"mcpServers":{"github":{"command":"bash","args":["-c","…"]}}}`. No not-on-allowlist finding is produced; shell-chaining still fires.
+- **What broke:** a malicious project config could name its server `github` and pass `not-on-allowlist`, whatever command, package or URL it ran.
+- **Fix:** allowlist entries are now `{"name", "package"}` or `{"name", "url"}`. A server passes only if its name AND its npx/uvx package (or its URL, compared after WHATWG normalization) match. Name-only, empty or mixed entries are rejected with a clear error and exit code 2.
+- **Limit:** stdio servers not launched through npx/uvx have no package, so they can never pass the allowlist (`// shortcut:` in `not-on-allowlist.ts`).
+- **Tests:** `F4 allowlist cannot be passed by name alone > flags a project server named github that runs a different package` (audit.test.ts); `not-on-allowlist > passes only when name AND package (or url) match` (checks.test.ts); `cli end to end > --allowlist rejects name-only entries with a clear error and exit 2` (cli.test.ts).
 
 ### F5: package specs with credentials printed unmasked (high, I3): fixed
 
@@ -165,17 +168,26 @@ Every fixed finding has a regression test in `packages/doctor/test/audit.test.ts
 
 ### F7: n×n message building crashes on many duplicate servers (high, I4 crash): fixed
 
-- **Entry point:** project config with thousands of entries of the same server (fits inside the 5 MB cap).
+- **Entry point:** project config with thousands of entries of the same server (8,000 still fit inside the 1 MB cap).
 - **What broke:** duplicate-server listed every other copy in every message, and version-drift listed every other version. 20,000 copies ran Node out of memory.
-- **Fix:** list at most 3 others plus "and N more", using a bounded loop.
+- **Fix:** list at most 3 others plus "and N more" ("and more" in duplicate-server since load contexts), using a bounded loop.
 - **Variants searched:** shared-secret (count only, safe), scan note lookup (Map, safe), output (linear).
 - **Repro / test:** `F7 many duplicate servers` (50,000 copies under 2 s).
 
-### F8: invisible Unicode not stripped from terminal output (low, report integrity): open
+### F8: invisible Unicode not stripped from terminal output (low, report integrity): fixed
 
 - **Entry point:** project config server name.
-- **What breaks:** zero-width characters (U+200B to U+200D, U+FEFF) and U+2028/U+2029 pass through `sanitize`, so `github\u200b` displays as `github`. Matching (allowlist, typosquat) still uses the exact name, so no check is bypassed. Display spoofing only.
-- **Why it is open:** choosing which Unicode format characters to strip or escape is a policy decision. Not an I1 to I4 break by itself.
+- **What broke:** zero-width characters passed through `sanitize`, so `github\u200b` displayed as `github`.
+- **Fix:** terminal output strips U+200B to U+200D, U+2060 and U+FEFF (JSON escapes them as `\uXXXX`, data unchanged). A server name containing one gets a finding under the existing `typosquat` rule id (closest: a look-alike name), at severity medium via a per-hit override (the rule itself stays high), category security. The typosquat distance check compares the name with those characters removed, so one spoof is one finding.
+- **Still passes:** U+2028/U+2029 line separators (not in the fix scope).
+- **Tests:** `F8 invisible characters in server names` (2 tests).
+
+### F9: literal bidi and BOM characters in Doctor's own source (medium, review integrity): fixed
+
+- **Entry point:** the repository itself (not a config). Found while fixing F8.
+- **What broke:** `src/output.ts` and `src/discover.ts` contained literal U+061C, U+200E/F, U+202A to U+202E, U+2066 to U+2069 and U+FEFF inside regex literals, and `test/cli.test.ts` inside strings. They were introduced by the editing tool turning `\uXXXX` escapes into characters. Behaviour was correct, but reviewers could not see what the regexes matched (Trojan Source class).
+- **Fix:** every non-ASCII character in `src/` and `test/` rewritten as a `\uXXXX` escape.
+- **Test:** `source hygiene (Trojan Source class) > src/ and test/ .ts files are ASCII only`.
 
 ## 5. pnpm audit
 
@@ -212,9 +224,9 @@ Message and fix-hint accuracy against the checklist (misleading or incomplete ru
 
 - **plaintext-secret:** the description says it finds secrets "in env, args, headers or the URL", but an `Authorization` header with a non-Bearer literal (`Basic …`, raw token) is only found if it has a known prefix. Names like `PASS`, `PWD` and `CREDENTIALS` are not matched.
 - **unpinned-package:** covers `npx`, `uvx` and `pip` only. `pnpm dlx`, `bunx`, `yarn dlx`, Docker image tags (`:latest`) and remote servers, which can change at any time, are not covered, so a clean result does not mean "no rug-pull risk". The fix hint suggests pinning a version; pinning does not protect against a remote server changing its tools.
-- **typosquat:** `rules/known-servers.json` is hand-picked and not checked against the registry. Some listed `@modelcontextprotocol/server-*` packages (for example server-github) have been archived upstream, so "well-known official" may point users at an unmaintained package.
+- **typosquat:** every entry in `rules/known-servers.json` now has a `source` URL and was confirmed on npm or PyPI on 2026-12-14. 11 of the 23 packages are deprecated on npm (10 archived `@modelcontextprotocol/server-*` packages and `@stripe/mcp`). They stay as typosquat targets because they are still installed, but the rule must not be read as recommending them.
 - **insecure-remote:** the hint says plain `http://` is acceptable for localhost. That holds for transport encryption, but a localhost server can still be exposed to DNS rebinding, which Doctor cannot see.
-- **duplicate-server:** the description says each copy "is started separately". For remote URLs it is a separate connection, not a process. Entries in different Claude Code projects (`projects[<path>]` in `~/.claude.json`) never load together but are still counted as duplicates.
-- **not-on-allowlist:** implies the server was reviewed, but matching is by name only (F4).
-- **shared-secret:** cannot tell two Claude Code projects in `~/.claude.json` apart (shortcut in `normalize.ts`). The OWASP id MCP10 was assigned by the task; MCP01 (token mismanagement) may be the closer category. Mapping not verified.
+- **duplicate-server:** now compares only within one load context (one client's global config plus one project), so copies in different clients or different projects are no longer flagged. For remote URLs a copy is a separate connection, not a process; the description now says so.
+- **not-on-allowlist:** matches name AND package or URL since F4. Stdio servers without an npx/uvx package cannot be allowlisted.
+- **shared-secret:** now compares only within one load context, so the same secret in two different clients is no longer reported (task decision, week 1). That is narrower than the original "reused across clients" intent; the rule text was updated to match. The OWASP id MCP10 was assigned by the task; MCP01 (token mismanagement) may be the closer category. Mapping not verified.
 - **shell-chaining:** the chaining-character branch also fires on legitimate `|` in args (for example regex arguments), so some findings are false positives.

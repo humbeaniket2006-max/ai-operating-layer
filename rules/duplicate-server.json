@@ -4,6 +4,6 @@
   "owasp": null,
   "category": "cost",
   "severity": "medium",
-  "description": "The same command and package, or the same URL, is registered more than once. Each copy is started separately and adds its tool descriptions to the model context.",
+  "description": "The same command and package, or the same URL, is registered more than once in configs a client loads together (its global config and one project). Each copy runs or connects separately and adds its tool descriptions to the model context.",
   "fixHint": "Keep one entry and remove the duplicates."
 }

@@ -4,6 +4,6 @@
   "owasp": "MCP04",
   "category": "security",
   "severity": "high",
-  "description": "The server name or package is one or two characters away from a well-known official MCP server. This is a common way to trick users into installing a malicious look-alike.",
+  "description": "The server name or package is one or two characters away from a well-known MCP server, or the name contains invisible zero-width characters (reported at medium severity). Both are ways to make a malicious server look like a trusted one.",
   "fixHint": "Check the package name and publisher against the official source. Use the exact official package name."
 }
