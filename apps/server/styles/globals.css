@@ -157,3 +157,5 @@ a { color: var(--text); } a:hover { color: var(--accent-ink); }
 .toast button { min-height: 28px; padding: 0 6px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 dialog.modal { color: var(--text); }
 dialog.modal::backdrop { background: rgba(20, 20, 20, .35); }
+/* Login: scene-wall.jpg right of the form; wraps below it (min 320px tall) on narrow screens. */
+.login-scene { flex: 1 1 420px; min-height: 320px; background: #C98A62 url("/images/scene-wall.jpg") center 40% / cover; }

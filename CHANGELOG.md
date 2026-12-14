@@ -29,6 +29,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     fix, never a value; API routes answer 503 with the error code.
   - Error catalog (`ORG-…` codes) shared by the UI, API and logs.
   - `GET /api/health` for container health checks.
+  - Sign-in with the admin password from `.env`: a signed session cookie (HttpOnly,
+    SameSite=Strict, Secure off localhost) that lasts 12 hours, a lock of 60 seconds after
+    5 wrong attempts from one address, sign-out, and refusal of cross-site posts.
+  - Error placements from the design kit: global and page banners, panel errors with retry
+    and request ID, row status and toasts.
   - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with
     Postgres 16.
 

@@ -1,24 +1,22 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Problem } from "../lib/env";
+import { SESSION_MS, signSession } from "../lib/session";
 
+const SECRET = "s".repeat(48);
 let problems: Problem[] = [];
-vi.mock("../lib/env", () => ({ startupProblems: async () => problems }));
+vi.mock("../lib/env", () => ({ startupProblems: async () => problems, env: () => ({ ORGROOT_SECRET: SECRET }) }));
 const { proxy, config } = await import("../proxy");
-const req = (path: string) => new NextRequest(new URL(path, "http://localhost:3000"));
-const rewriteOf = (r: Response) => r.headers.get("x-middleware-rewrite");
+const req = (path: string, cookie?: string) => {
+  const r = new NextRequest(new URL(path, "http://localhost:3000"));
+  if (cookie) r.cookies.set("orgroot_session", cookie);
+  return r;
+};
+const passes = (r: Response) => r.headers.get("x-middleware-next") === "1";
 
 describe("proxy while startup checks fail", () => {
   afterEach(() => {
     problems = [];
-  });
-
-  it("passes everything through when ready", async () => {
-    for (const p of ["/", "/machines", "/api/v1/scans"]) {
-      const r = await proxy(req(p));
-      expect(r.headers.get("x-middleware-next")).toBe("1");
-      expect(rewriteOf(r)).toBeNull();
-    }
   });
 
   it("answers every page itself with 503 and the configuration error page, so no page code runs", async () => {
@@ -28,8 +26,8 @@ describe("proxy while startup checks fail", () => {
       expect(r.status, p).toBe(503);
       expect(r.headers.get("content-type")).toBe("text/html; charset=utf-8");
       expect(r.headers.get("cache-control")).toBe("no-store");
-      expect(rewriteOf(r)).toBeNull();
-      expect(r.headers.get("x-middleware-next")).toBeNull();
+      expect(r.headers.get("x-middleware-rewrite")).toBeNull();
+      expect(passes(r)).toBe(false);
       expect(await r.text()).toContain('<td class="mono">ORGROOT_SECRET</td>');
     }
   });
@@ -39,12 +37,44 @@ describe("proxy while startup checks fail", () => {
     const r = await proxy(req("/api/v1/scans"));
     expect(r.status).toBe(503);
     expect(await r.json()).toMatchObject({ code: "ORG-CFG-003", message: "Database unreachable. This server is not ready." });
-    expect((await proxy(req("/api/health"))).headers.get("x-middleware-next")).toBe("1");
+    expect(passes(await proxy(req("/api/health")))).toBe(true);
   });
 
   it("does not run on static assets", () => {
     const re = new RegExp(`^${config.matcher[0]}$`);
     expect(re.test("/machines")).toBe(true);
     for (const p of ["/_next/static/x.js", "/images/glass-box.png", "/icon.svg"]) expect(re.test(p), p).toBe(false);
+  });
+});
+
+describe("proxy session guard", () => {
+  it("lets public paths through without a session", async () => {
+    for (const p of ["/login", "/api/session", "/api/health", "/api/v1/scans"]) expect(passes(await proxy(req(p))), p).toBe(true);
+  });
+
+  it("sends pages without a valid session to /login with an absolute same-host Location (the adapter relativizes it)", async () => {
+    for (const cookie of [undefined, "junk", signSession("o".repeat(48))]) {
+      const r = await proxy(req("/machines", cookie));
+      expect(r.status).toBe(307);
+      expect(r.headers.get("location")).toBe("http://localhost:3000/login");
+    }
+  });
+
+  it("adds the ORG-AUTH-440 notice when the session expired", async () => {
+    const old = signSession(SECRET, Date.now() - SESSION_MS - 1);
+    expect((await proxy(req("/", old))).headers.get("location")).toBe("http://localhost:3000/login?expired=1");
+  });
+
+  it("answers API routes without a session with 401 JSON", async () => {
+    const r = await proxy(req("/api/machines"));
+    expect(r.status).toBe(401);
+    expect(await r.json()).toEqual({ code: "ORG-AUTH-440", message: "Session expired.", fix: "Sign in again. Sessions last 12 hours." });
+  });
+
+  it("passes a valid session, and sends a signed-in visit to /login on to /", async () => {
+    const ok = signSession(SECRET);
+    expect(passes(await proxy(req("/machines", ok)))).toBe(true);
+    expect(passes(await proxy(req("/api/machines", ok)))).toBe(true);
+    expect((await proxy(req("/login", ok))).headers.get("location")).toBe("http://localhost:3000/");
   });
 });

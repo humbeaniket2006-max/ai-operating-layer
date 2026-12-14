@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 /**
- * design/components.md › ConfirmDialog: destructive confirm. Native modal <dialog> traps focus and
- * makes the rest of the page inert; Esc fires "cancel", which closes. Danger button on the right.
+ * design/components.md › ConfirmDialog: destructive confirm, danger button on the right.
+ * A native modal <dialog> makes the rest of the page inert; Tab and Shift+Tab are also kept inside
+ * explicitly (focus trapped), and Esc cancels.
  */
 export function ConfirmDialog({
   open,
@@ -37,8 +38,27 @@ export function ConfirmDialog({
       className="modal"
       aria-labelledby={titleId}
       onCancel={(e) => {
-        e.preventDefault();
+        e.preventDefault(); // Esc: the browser's own close is replaced by onCancel
         onCancel();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCancel();
+          return;
+        }
+        if (e.key !== "Tab") return;
+        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")];
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first || !last) return;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }}
     >
       <h3 id={titleId} style={{ margin: 0, fontWeight: 500, fontSize: 18 }}>
