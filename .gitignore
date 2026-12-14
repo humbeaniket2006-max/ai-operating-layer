@@ -4,3 +4,8 @@ coverage/
 *.log
 .DS_Store
 packages/doctor/test/.tmp/
+.next/
+next-env.d.ts
+apps/server/test/.tmp/
+.env
+*.tsbuildinfo

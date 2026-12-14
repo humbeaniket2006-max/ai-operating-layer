@@ -1,0 +1,62 @@
+/* Orgroot design tokens. Source of truth for apps/server. */
+:root {
+  /* Surfaces */
+  --bg: #F4F3F0;
+  --surface: #FAF9F6;
+  --surface-hover: #F0EEE9;
+  --ink: #141414;          /* dark panels, code blocks, primary buttons */
+  --ink-hover: #2A2A2A;
+
+  /* Lines */
+  --border: #DAD6CE;
+  --border-soft: #E6E3DC;
+  --border-strong: #B9B5AC;
+
+  /* Text */
+  --text: #111111;
+  --text-2: #4A4740;
+  --muted: #6B675F;         /* 4.9:1 on --bg, ok for small text */
+  --faint: #8F8B82;         /* large text only (headline second clause) */
+  --ink-text: #E8E5DE;      /* text on --ink */
+  --ink-muted: #B8B4AB;
+
+  /* Accent: root orange */
+  --accent: #E8743B;        /* fills, bars, critical badge, focus ring */
+  --accent-ink: #C9561F;    /* orange text on light backgrounds */
+  --accent-soft: #F6D6C2;   /* high-severity badge */
+  --warn-bg: #FFF4EC;
+  --warn-border: #F1C9AE;
+  --warn-ink: #6A3A1E;
+
+  /* Status */
+  --ok-bg: #DCEBDD;
+  --ok-ink: #1F4D2B;
+  --ok-dot: #2F6B3F;
+  --danger: #B3261E;
+  --danger-bg: #FBE9E7;
+
+  /* Type */
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fs-eyebrow: 12px;   /* mono, uppercase, letter-spacing .08em */
+  --fs-small: 13px;
+  --fs-body: 14.5px;
+  --fs-lead: 15.5px;
+  --fs-h3: 17px;
+  --fs-stat: 40px;      /* letter-spacing -0.04em */
+  --fs-title: clamp(28px, 3.2vw, 42px); /* weight 400, letter-spacing -0.035em */
+
+  /* Space (4px base) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s14: 56px;
+
+  /* Shape */
+  --radius: 0;           /* square corners everywhere */
+  --control-h: 44px;     /* minimum touch target */
+  --sidebar-w: 248px;
+
+  /* Motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-fast: .15s;
+  --t-base: .25s;
+  --t-enter: .5s;
+}
