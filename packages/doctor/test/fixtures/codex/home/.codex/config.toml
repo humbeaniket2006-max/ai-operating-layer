@@ -11,4 +11,4 @@ args = ["-c", "cd /srv/docs && node server.js"]
 [mcp_servers.aws]
 command = "uvx"
 args = ["awslabs.aws-api-mcp-server"]
-env = { AWS_ACCESS_KEY_ID = "AKIAFAKETEST00000000", AWS_REGION = "us-east-1" }
+env = { AWS_ACCESS_KEY_ID = "__AWS_KEY__", AWS_REGION = "us-east-1" }

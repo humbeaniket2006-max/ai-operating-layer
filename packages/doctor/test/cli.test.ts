@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
+import { FAKE, fx } from "./fake-secrets.js";
 import { scan } from "../src/scan.js";
 
-const fx = (p: string) => fileURLToPath(new URL(`fixtures/${p}`, import.meta.url));
 const TMP = fileURLToPath(new URL(".tmp/cli/", import.meta.url));
 
 /** Run the CLI in-process against a fixture home. Never touches the real home dir. */
@@ -23,8 +23,7 @@ async function cli(argv: string[], home = fx("all/home"), cwd = fx("all/project"
 
 // Every literal secret in the fixtures. None may appear past its first 4 chars.
 const SECRETS = [
-  "sk-FAKEtest0000000000000000aaaa", "ghp_FAKEtest000000000000000000000000bb", "xoxb-FAKE-0000000000-test",
-  "AKIAFAKETEST00000000", "FAKEbearer0000000000", "FAKEpassword123", "FAKEquerytoken99",
+  FAKE.SK, FAKE.GHP, FAKE.XOXB, FAKE.AWS_KEY, FAKE.BEARER, "FAKEpassword123", "FAKEquerytoken99",
 ];
 const assertMasked = (s: string) => { for (const x of SECRETS) expect(s).not.toContain(x.slice(4)); };
 
@@ -76,7 +75,7 @@ describe("cli end to end", () => {
   it("exits 2 on an unknown flag or a bad allowlist", async () => {
     expect((await cli(["--fix"])).code).toBe(2);
     expect((await cli(["--allowlist", `${TMP}missing.json`])).code).toBe(2);
-    writeFileSync(`${TMP}bad.json`, '{"sk-FAKEtest0000000000000000aaaa": 1}');
+    writeFileSync(`${TMP}bad.json`, JSON.stringify({ [FAKE.SK]: 1 }));
     const bad = await cli(["--allowlist", `${TMP}bad.json`]);
     expect(bad.code).toBe(2);
     expect(bad.err).not.toContain("FAKEtest");

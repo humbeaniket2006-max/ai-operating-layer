@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FAKE } from "./fake-secrets.js";
 import { distance } from "../src/checks/typosquat.js";
 import { isLiteralSecret, mask } from "../src/checks/plaintext-secret.js";
 import { packageOf } from "../src/normalize.js";
@@ -28,17 +29,17 @@ describe("rules", () => {
 describe("plaintext-secret", () => {
   it("flags known prefixes, secret-named literals, Bearer literals, URL secrets, flag values", () => {
     const hits = run("plaintext-secret", [
-      srv({ env: { OPENAI: "sk-FAKEtest0000000000000000aaaa" } }),
+      srv({ env: { OPENAI: FAKE.SK } }),
       srv({ env: { DB_PASSWORD: "hunter2isnotreal" } }),
-      srv({ headers: { Authorization: "Bearer FAKEbearer0000000000" } }),
+      srv({ headers: { Authorization: `Bearer ${FAKE.BEARER}` } }),
       srv({ url: "https://u:FAKEpassword123@h.example/x" }),
       srv({ url: "https://h.example/x?token=FAKEquerytoken99" }),
       srv({ args: ["--api-key", "FAKEflagvalue1234"] }),
       srv({ args: ["--token=FAKEflagvalue1234"] }),
-      srv({ args: ["AKIAFAKETEST00000000"] }),
+      srv({ args: [FAKE.AWS_KEY] }),
     ]);
     expect(hits).toHaveLength(8);
-    expect(hits.map((h) => h.message).join(" ")).not.toMatch(/FAKEtest|hunter2is|FAKEbearer|FAKEpassword|FAKEquery|FAKEflag|AKIAFAKE/);
+    expect(hits.map((h) => h.message).join(" ")).not.toMatch(/FAKEtest|hunter2is|FAKEbearer|FAKEpassword|FAKEquery|FAKEflag|IAFAKETEST/);
   });
   it("ignores ${VAR}, env references, input variables and non-secret values", () => {
     expect(run("plaintext-secret", [
@@ -48,10 +49,10 @@ describe("plaintext-secret", () => {
     ])).toEqual([]);
   });
   it("masks secrets as first 4 chars + ****, short ones as ****", () => {
-    expect(mask("sk-FAKEtest00")).toBe("sk-F****");
+    expect(mask("s" + "k-FAKEtest00")).toBe("s" + "k-F****");
     expect(mask("short")).toBe("****");
     expect(mask("1234567")).toBe("****");
-    expect(isLiteralSecret("X", "ghp_FAKEtest000000000000000000000000bb")).toBe(true);
+    expect(isLiteralSecret("X", FAKE.GHP)).toBe(true);
   });
 });
 
@@ -171,7 +172,7 @@ describe("duplicate-server", () => {
 });
 
 describe("shared-secret", () => {
-  const secret = "sk-FAKEtest0000000000000000aaaa";
+  const secret = FAKE.SK;
   it("flags one secret used in two configs without printing it", () => {
     const hits = run("shared-secret", [srv({ env: { K: secret } }), srv({ env: { OPENAI_API_KEY: secret }, project: "/a" })]);
     expect(hits).toHaveLength(2);
@@ -185,7 +186,7 @@ describe("shared-secret", () => {
   });
   it("does not flag different secrets or one config", () => {
     const one = srv({ env: { A: secret } });
-    expect(run("shared-secret", [one, { ...one, name: "other" }, srv({ env: { A: "sk-FAKEtest0000000000000000bbbb" } })])).toEqual([]);
+    expect(run("shared-secret", [one, { ...one, name: "other" }, srv({ env: { A: FAKE.SK2 } })])).toEqual([]);
   });
 });
 

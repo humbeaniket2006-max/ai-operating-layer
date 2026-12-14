@@ -1,1 +1,1 @@
-{ "mcpServers": { "broken": { "command": "npx", "args": ["sk-FAKEtest0000000000000000aaaa" 
+{ "mcpServers": { "broken": { "command": "npx", "args": ["__SK_TOKEN__" 

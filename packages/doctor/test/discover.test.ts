@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_BYTES, discover, parseConfig, readRegularFile, sources } from "../src/discover.js";
 import { normalize } from "../src/normalize.js";
 import { scan } from "../src/scan.js";
+import { FAKE, fx } from "./fake-secrets.js";
 
-const fx = (p: string) => fileURLToPath(new URL(`fixtures/${p}`, import.meta.url));
 // Special files are created at test time inside the repo (gitignored), never in the real home dir.
 const TMP = fileURLToPath(new URL(".tmp/discover/", import.meta.url));
 const posix = process.platform !== "win32";
@@ -89,7 +89,7 @@ describe("parseConfig", () => {
   }
 
   it("keeps env/header keys named __proto__ as plain keys", () => {
-    const data = parseConfig('{"mcpServers":{"a":{"env":{"__proto__":"x","API_KEY":"sk-FAKEtest0000000000000000aaaa"}}}}', "json")!;
+    const data = parseConfig(`{"mcpServers":{"a":{"env":{"__proto__":"x","API_KEY":"${FAKE.SK}"}}}}`, "json")!;
     const [s] = normalize([{ source: { client: "t", scope: "project", path: "/f", format: "json", layout: "mcpServers" }, data }]).servers;
     expect(Object.keys(s!.env).sort()).toEqual(["API_KEY", "__proto__"]);
   });
@@ -128,7 +128,7 @@ describe("discover", () => {
     const r = await discover({ home: fx("malformed/home"), cwd: fx("none"), env: {}, platform: "darwin" });
     expect(r.findings).toHaveLength(1);
     expect(r.findings[0]).toMatchObject({ checkId: "config-invalid", severity: "medium", category: "reliability" });
-    expect(JSON.stringify(r.findings)).not.toContain("sk-FAKE");
+    expect(JSON.stringify(r.findings)).not.toContain(FAKE.SK.slice(0, 7));
     expect(r.parsed.map((p) => p.source.client)).toEqual(["codex"]);
   });
 

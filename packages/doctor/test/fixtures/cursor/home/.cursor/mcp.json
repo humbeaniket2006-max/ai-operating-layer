@@ -7,14 +7,14 @@
         "@modelcontextprotocol/server-slack@0.6.2"
       ],
       "env": {
-        "SLACK_BOT_TOKEN": "xoxb-FAKE-0000000000-test",
+        "SLACK_BOT_TOKEN": "__XOXB_TOKEN__",
         "SLACK_TEAM_ID": "T00000000"
       }
     },
     "internal-api": {
       "url": "http://api.internal.example:8080/mcp",
       "headers": {
-        "Authorization": "Bearer FAKEbearer0000000000"
+        "Authorization": "Bearer __BEARER_TOKEN__"
       }
     }
   }

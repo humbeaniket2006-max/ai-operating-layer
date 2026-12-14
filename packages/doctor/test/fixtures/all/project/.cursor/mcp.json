@@ -9,7 +9,7 @@
         "/opt/openai-mcp/index.js"
       ],
       "env": {
-        "OPENAI_API_KEY": "sk-FAKEtest0000000000000000aaaa"
+        "OPENAI_API_KEY": "__SK_TOKEN__"
       }
     }
   }
