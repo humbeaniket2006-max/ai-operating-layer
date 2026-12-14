@@ -80,11 +80,23 @@ describe("cli end to end", () => {
   });
 
   it("--allowlist enables not-on-allowlist", async () => {
-    writeFileSync(`${TMP}allow.json`, JSON.stringify(["github", "memory"]));
+    writeFileSync(`${TMP}allow.json`, JSON.stringify([
+      { name: "github", package: "@modelcontextprotocol/server-github" },
+      { name: "memory", package: "@modelcontextprotocol/server-memory" },
+    ]));
     const r = JSON.parse((await cli(["--json", "--allowlist", `${TMP}allow.json`])).out);
     const flagged = r.findings.filter((f: { checkId: string }) => f.checkId === "not-on-allowlist").map((f: { server: string }) => f.server);
     expect(flagged).toContain("openai");
     expect(flagged).not.toContain("github");
+  });
+
+  it("--allowlist rejects name-only entries with a clear error and exit 2", async () => {
+    for (const bad of [["github"], [{ name: "github" }], [{ name: "github", package: "x", url: "https://x" }], [{ name: "", package: "x" }]]) {
+      writeFileSync(`${TMP}names.json`, JSON.stringify(bad));
+      const r = await cli(["--allowlist", `${TMP}names.json`]);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain("{name, package} or {name, url}");
+    }
   });
 
   it("strips ANSI/OSC escapes, control chars and bidi overrides from config strings", async () => {

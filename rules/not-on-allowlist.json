@@ -4,6 +4,6 @@
   "owasp": "MCP09",
   "category": "security",
   "severity": "medium",
-  "description": "The server name is not in the allowlist passed with --allowlist. Unreviewed servers can expose tools and data that nobody approved.",
-  "fixHint": "Remove the server, or review it and add its name to the allowlist."
+  "description": "The server is not in the allowlist passed with --allowlist. An entry matches only when the server name and its package (npx/uvx) or URL both match, so a server cannot pass by reusing an allowed name.",
+  "fixHint": "Remove the server, or review it and add {\"name\", \"package\"} or {\"name\", \"url\"} for it to the allowlist."
 }

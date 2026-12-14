@@ -44,10 +44,13 @@ export interface ScanEnv {
   platform: NodeJS.Platform;
 }
 
+/** One --allowlist entry: a server passes only if its name AND package (or url) match. */
+export type AllowEntry = { name: string; package: string } | { name: string; url: string };
+
 export interface CheckContext {
   home: string;
   knownServers: { packages: string[]; names: string[] };
-  allowlist?: string[];
+  allowlist?: AllowEntry[];
 }
 
 /** A check returns the servers it flags; scan.ts adds the rule metadata. */

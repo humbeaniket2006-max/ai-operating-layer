@@ -177,8 +177,16 @@ describe("shared-secret", () => {
 });
 
 describe("not-on-allowlist", () => {
-  it("flags servers missing from the allowlist", () => {
-    expect(run("not-on-allowlist", [srv({ name: "a" }), srv({ name: "b" })], { ...ctx, allowlist: ["a"] }).map((h) => h.server.name)).toEqual(["b"]);
+  it("passes only when name AND package (or url) match", () => {
+    const allowlist = [{ name: "a", package: "@s/a" }, { name: "r", url: "https://r.example/mcp" }];
+    const hits = run("not-on-allowlist", [
+      srv({ name: "a", command: "npx", args: ["-y", "@s/a@1.0.0"] }),
+      srv({ name: "a", command: "npx", args: ["-y", "@evil/a"] }),
+      srv({ name: "r", url: "https://r.example/mcp" }),
+      srv({ name: "r", url: "https://evil.example/mcp" }),
+      srv({ name: "b" }),
+    ], { ...ctx, allowlist });
+    expect(hits.map((h) => `${h.server.name} ${h.server.args[1] ?? h.server.url ?? ""}`)).toEqual(["a @evil/a", "r https://evil.example/mcp", "b "]);
   });
   it("does nothing without --allowlist", () => {
     expect(run("not-on-allowlist", [srv({ name: "b" })])).toEqual([]);

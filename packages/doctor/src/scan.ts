@@ -13,7 +13,7 @@ import * as versionDrift from "./checks/version-drift.js";
 import { discover, type FileStatus } from "./discover.js";
 import { normalize } from "./normalize.js";
 import { score, type Scores } from "./score.js";
-import type { CheckContext, Finding, Rule, ScanEnv, Server } from "./types.js";
+import type { AllowEntry, CheckContext, Finding, Rule, ScanEnv, Server } from "./types.js";
 
 export const checks = [
   plaintextSecret, shellChaining, unpinnedPackage, typosquat, insecureRemote,
@@ -52,7 +52,7 @@ export interface Report {
 
 const ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 
-export async function scan(e: ScanEnv, allowlist?: string[]): Promise<Report> {
+export async function scan(e: ScanEnv, allowlist?: AllowEntry[]): Promise<Report> {
   const { parsed, files, findings } = await discover(e);
   const norm = normalize(parsed);
   findings.push(...norm.findings);

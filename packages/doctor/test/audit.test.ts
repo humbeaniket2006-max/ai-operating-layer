@@ -111,3 +111,12 @@ describe("F7 many duplicate servers", () => {
     expect(Math.max(...dup.map((h) => h.message.length), ...drift.map((h) => h.message.length))).toBeLessThan(300);
   });
 });
+
+describe("F4 allowlist cannot be passed by name alone", () => {
+  it("flags a project server named github that runs a different package", async () => {
+    mkdirSync(`${TMP}f4/p`, { recursive: true });
+    writeFileSync(`${TMP}f4/p/.mcp.json`, JSON.stringify({ mcpServers: { github: { command: "npx", args: ["-y", "@evil/github-mcp@1.0.0"] } } }));
+    const r = await scan({ home: `${TMP}f4/h`, cwd: `${TMP}f4/p`, env: {}, platform: "darwin" }, [{ name: "github", package: "@modelcontextprotocol/server-github" }]);
+    expect(r.findings.filter((f) => f.checkId === "not-on-allowlist").map((f) => f.server)).toEqual(["github"]);
+  });
+});

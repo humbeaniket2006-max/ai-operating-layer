@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { readRegularFile } from "./discover.js";
 import { renderJson, renderText, sanitize } from "./output.js";
 import { scan } from "./scan.js";
-import type { ScanEnv } from "./types.js";
+import type { AllowEntry, ScanEnv } from "./types.js";
 
 export interface Io extends ScanEnv {
   argv: string[];
@@ -14,14 +14,25 @@ export interface Io extends ScanEnv {
   stderr: { write(s: string): unknown };
 }
 
-async function readAllowlist(file: string): Promise<string[]> {
+const str = (o: object, k: string): string | undefined => {
+  const v: unknown = Object.hasOwn(o, k) ? (o as Record<string, unknown>)[k] : undefined;
+  return typeof v === "string" && v !== "" ? v : undefined;
+};
+
+/** Validate --allowlist: entries must be {name, package} or {name, url}. Name-only entries are rejected. */
+async function readAllowlist(file: string): Promise<AllowEntry[]> {
   const r = await readRegularFile(file);
   if (r.kind !== "ok") throw new Error(`--allowlist file could not be read (${r.kind})`);
   let list: unknown;
   try { list = JSON.parse(r.text); } catch { /* reported below without echoing content */ }
-  if (!Array.isArray(list) || !list.every((x) => typeof x === "string"))
-    throw new Error("--allowlist file must be a JSON array of server names");
-  return list;
+  const shape = "--allowlist must be a JSON array of {name, package} or {name, url} entries; name-only entries are not accepted";
+  if (!Array.isArray(list)) throw new Error(shape);
+  return list.map((x: unknown, i) => {
+    const o = typeof x === "object" && x !== null && !Array.isArray(x) ? x : {};
+    const name = str(o, "name"), pkg = str(o, "package"), url = str(o, "url");
+    if (!name || (pkg === undefined) === (url === undefined)) throw new Error(`${shape} (entry ${i + 1})`);
+    return pkg !== undefined ? { name, package: pkg } : { name, url: url! };
+  });
 }
 
 /** Returns the exit code: 0 ok, 1 critical finding, 2 internal error. */
