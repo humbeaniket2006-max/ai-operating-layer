@@ -1,5 +1,5 @@
 // Regression tests for docs/security/doctor-static-audit.md findings (F1..F7) and the TOML DoS check.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { discover, parseConfig } from "../src/discover.js";
@@ -8,6 +8,17 @@ import type { Server } from "../src/types.js";
 
 const TMP = fileURLToPath(new URL(".tmp/audit/", import.meta.url));
 afterAll(() => rmSync(TMP, { recursive: true, force: true }));
+
+describe("source hygiene (Trojan Source class)", () => {
+  it("src/ and test/ .ts files are ASCII only: invisible or bidi chars must be written as escapes", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    for (const dir of ["src", "test"])
+      for (const f of readdirSync(`${root}${dir}`, { recursive: true, encoding: "utf8" }).filter((x) => x.endsWith(".ts"))) {
+        const bad = readFileSync(`${root}${dir}/${f}`, "utf8").match(/[^\x00-\x7f]/);
+        expect(bad?.[0].codePointAt(0)?.toString(16), `${dir}/${f}`).toBeUndefined();
+      }
+  });
+});
 
 const ctx = { home: "/Users/me", knownServers: loadKnownServers() };
 let n = 0;

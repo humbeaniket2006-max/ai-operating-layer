@@ -102,13 +102,13 @@ describe("cli end to end", () => {
   it("strips ANSI/OSC escapes, control chars and bidi overrides from config strings", async () => {
     const home = `${TMP}ansi/`;
     mkdirSync(`${home}.cursor`, { recursive: true });
-    const evil = "ev\x1b[2J\x1b]8;;http://x\x07il‮\nname\x9b31m";
+    const evil = "ev\x1b[2J\x1b]8;;http://x\x07il\u202e\nname\x9b31m";
     writeFileSync(`${home}.cursor/mcp.json`, JSON.stringify({ mcpServers: { [evil]: { url: "http://evil.example/\x1b[31m" } } }));
     const text = await cli([], home, fx("none"));
     expect(text.out).toContain("evil name"); // newline became a space
-    expect(text.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]/);
+    expect(text.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/);
     const json = await cli(["--json"], home, fx("none"));
-    expect(json.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]/);
+    expect(json.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/);
     expect(JSON.parse(json.out).servers[0].name).toBe(evil); // JSON data is escaped, not changed
   });
 

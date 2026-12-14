@@ -119,7 +119,7 @@ export async function readRegularFile(file: string): Promise<ReadResult> {
           break; // shortcut: a file that grows after fstat is read up to its fstat size, upgrade if configs are ever streamed
         }
       }
-      return { kind: "ok", text: buf.toString("utf8", 0, len).replace(/^﻿/, "") };
+      return { kind: "ok", text: buf.toString("utf8", 0, len).replace(/^\ufeff/, "") };
     } finally {
       await fh.close();
     }
