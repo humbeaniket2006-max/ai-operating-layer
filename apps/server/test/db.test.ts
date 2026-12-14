@@ -9,6 +9,8 @@ import { runStartupChecks } from "../lib/env";
 // Needs a disposable Postgres server. Each run creates its own databases (extensions such as ltree are
 // per database, so sharing one would let runs interfere) and drops them afterwards.
 const url = process.env.ORGROOT_TEST_DATABASE_URL;
+// CI provides a postgres service (.github/workflows/ci.yml); there these tests must run, never skip.
+if (process.env.CI && !url) throw new Error("ORGROOT_TEST_DATABASE_URL is required in CI");
 const opts = { max: 1, onnotice: () => {} } as const;
 
 describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {

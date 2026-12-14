@@ -16,7 +16,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Check metadata in `rules/`, with a source URL for every known server.
 - Static security audit of Doctor in `docs/security/doctor-static-audit.md`.
 - AGPL-3.0 license for the upcoming server in `apps/server/LICENSE`.
-- CI workflow: build, lint and test on Node 22 and 24.
+- CI workflow: build, lint and test on Node 22 and 24, with a Postgres 16 service so the
+  server's database tests run on every push.
+- Design kit in `design/`: tokens, styles, component list, error catalog, brand marks, images
+  and a static HTML screen for every page of the server.
+- Orgroot Server (`apps/server`, AGPL-3.0), first skeleton:
+  - Next.js app styled from the design kit, with every component in `design/components.md`
+    and the sidebar shell (instance host, navigation, system status, version).
+  - Configuration from `.env` only, validated at startup together with the database
+    connection, the `ltree` extension and migrations. If a required check fails, every page
+    answers 503 with a configuration error page that names the variable, the problem and the
+    fix, never a value; API routes answer 503 with the error code.
+  - Error catalog (`ORG-…` codes) shared by the UI, API and logs.
+  - `GET /api/health` for container health checks.
+  - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with
+    Postgres 16.
 
 ### Changed
 

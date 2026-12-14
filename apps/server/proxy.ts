@@ -1,11 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { configErrorHtml } from "./app/config-error";
 import { CATALOG } from "./lib/errors";
 import { startupProblems } from "./lib/env";
 
+const NO_STORE = { "cache-control": "no-store" };
+
 /**
- * While a required startup check fails, no page or API handler runs: pages are rewritten to an
- * unmatched path so only the root layout's configuration error page renders (page code, and later
- * its queries, never execute). API routes answer 503 with the catalog code. Health keeps its own handler.
+ * While a required startup check fails, no page or API handler runs. Pages get the configuration error
+ * document with status 503, built here. No rewrite: Next.js normalizes loopback hosts (127.0.0.1, [::1])
+ * to "localhost" in the rewrite URL, the origin then differs from the Host header, and the rewrite becomes
+ * an external proxy to itself, which hangs when the server is bound to 127.0.0.1 only.
+ * API routes get 503 JSON with the catalog code. /api/health keeps its own handler.
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const problems = await startupProblems();
@@ -16,15 +21,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
     const code = problems[0]!.code;
     return Response.json(
       { code, message: `${CATALOG[code].title}. This server is not ready.`, fix: "Fix the variables listed on the configuration error page or in the server log, then restart." },
-      { status: 503, headers: { "cache-control": "no-store" } },
+      { status: 503, headers: NO_STORE },
     );
   }
-  // Clone nextUrl so the rewrite stays internal; a URL built from request.url can point at another
-  // host name for this server (localhost vs 127.0.0.1), which Next.js would fetch as an external proxy.
-  const target = request.nextUrl.clone();
-  target.pathname = "/_not-ready";
-  target.search = "";
-  return NextResponse.rewrite(target);
+  return new Response(configErrorHtml(problems), { status: 503, headers: { ...NO_STORE, "content-type": "text/html; charset=utf-8" } });
 }
 
 export const config = { matcher: ["/((?!_next/|images/|icon\\.svg).*)"] };

@@ -13,7 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "next build && vitest run"
   },
   "dependencies": {
     "geist": "1.10.0",

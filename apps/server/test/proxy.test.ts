@@ -21,9 +21,17 @@ describe("proxy while startup checks fail", () => {
     }
   });
 
-  it("rewrites every page to an unmatched path so no page code runs", async () => {
+  it("answers every page itself with 503 and the configuration error page, so no page code runs", async () => {
     problems = [{ code: "ORG-CFG-001", subject: "ORGROOT_SECRET", problem: "Missing", fix: "f" }];
-    for (const p of ["/", "/machines", "/login", "/settings?x=1"]) expect(rewriteOf(await proxy(req(p)))).toBe("http://localhost:3000/_not-ready");
+    for (const p of ["/", "/machines", "/login", "/settings?x=1"]) {
+      const r = await proxy(req(p));
+      expect(r.status, p).toBe(503);
+      expect(r.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      expect(r.headers.get("cache-control")).toBe("no-store");
+      expect(rewriteOf(r)).toBeNull();
+      expect(r.headers.get("x-middleware-next")).toBeNull();
+      expect(await r.text()).toContain('<td class="mono">ORGROOT_SECRET</td>');
+    }
   });
 
   it("answers API routes with 503 and the catalog code, leaving health to its handler", async () => {

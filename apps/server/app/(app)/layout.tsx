@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import pkg from "../../package.json";
 import { Sidebar } from "../../components/Sidebar";
-import { env, startupProblems } from "../../lib/env";
+import { env } from "../../lib/env";
 
 export const dynamic = "force-dynamic";
 
 /** Sidebar shell. The session guard is added in Phase 3. */
-export default async function AppLayout({ children }: { children: ReactNode }) {
-  if ((await startupProblems()).length) return null; // the root layout shows the configuration error page
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       {/* shortcut: status has no integrations yet; cost (Phase 6) and DB loss (Phase 3) feed attention */}
