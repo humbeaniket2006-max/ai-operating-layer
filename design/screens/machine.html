@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · aniket-laptop</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html" aria-current="page">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<a href="machines.html" style="font-size:13px;text-decoration:none">← Machines</a>
+<div class="head" style="margin-top:12px">
+<div><div class="eyebrow">Machine · Growth</div><h1 class="title mono" style="font-size:34px">aniket-laptop</h1>
+<p class="lead" style="margin-top:8px">Last scan 2 minutes ago · Doctor 0.1.0 · 4 clients · 12 servers</p></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn secondary" type="button">Change team</button><button class="btn danger" type="button">Revoke token</button></div>
+</div>
+<div class="row2" style="margin-top:28px">
+<section class="card rise" style="flex:1 1 320px;min-width:0" aria-label="Grade">
+<div class="card-h">Grade</div>
+<div class="card-b" style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+<div style="position:relative;width:132px;height:132px"><svg viewBox="0 0 132 132" width="132" height="132" role="img" aria-label="Headline grade 65 of 100"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--border-soft)" stroke-width="10"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="118.8" transform="rotate(-90 66 66)"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div style="font-size:38px;letter-spacing:-.04em;line-height:1">65</div><div style="font-size:11px;color:var(--muted)">headline</div></div></div></div>
+<div class="stack" style="flex:1;min-width:180px;gap:10px;font-size:13px">
+<div><div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Security</span><span>80</span></div><div class="bar"><i style="width:80%"></i></div></div>
+<div><div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Cost</span><span>95</span></div><div class="bar"><i style="width:95%"></i></div></div>
+<div><div style="display:flex;justify-content:space-between"><span style="color:var(--accent-ink);font-weight:500">Auth</span><span style="color:var(--accent-ink);font-weight:500">65</span></div><div class="bar"><i class="accent" style="width:65%"></i></div></div>
+<div><div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Reliability</span><span>93</span></div><div class="bar"><i style="width:93%"></i></div></div>
+</div></div></section>
+<section class="card rise" style="flex:1 1 360px;min-width:0;animation-delay:.06s" aria-label="Grade history">
+<div class="card-h">Headline grade, last 10 scans <small>lowest of four</small></div>
+<div class="card-b"><div class="cols" role="img" aria-label="Grades from 58 to 65 over the last 10 scans">
+<i style="height:58%"></i><i style="height:58%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:55%"></i><i style="height:62%"></i><i style="height:62%"></i><i style="height:64%"></i><i style="height:65%"></i><i class="accent" style="height:65%"></i></div>
+<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)"><span>10 scans ago</span><span>latest</span></div></div></section>
+</div>
+<section class="card rise" style="margin-top:14px;animation-delay:.12s" aria-label="Findings on this machine">
+<div class="card-h">Findings <small>7 open · secret values are never sent to this server</small></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Severity</th><th>Check</th><th>Server</th><th>Client</th><th>What to change</th></tr></thead><tbody>
+<tr><td><span class="badge crit">CRITICAL</span></td><td class="mono">plaintext-secret</td><td>github</td><td>Cursor</td><td>Move GITHUB_TOKEN (ghp_****) to an env reference</td></tr>
+<tr><td><span class="badge high">HIGH</span></td><td class="mono">insecure-remote</td><td>analytics</td><td>Codex</td><td>Use https for mcp.internal.example</td></tr>
+<tr><td><span class="badge high">HIGH</span></td><td class="mono">shell-chaining</td><td>deploy</td><td>Claude Code</td><td>Call the binary directly instead of bash -c</td></tr>
+<tr><td><span class="badge high">HIGH</span></td><td class="mono">broad-fs-root</td><td>files</td><td>VS Code</td><td>Limit the root to the project folder</td></tr>
+<tr><td><span class="badge med">MEDIUM</span></td><td class="mono">unpinned-package</td><td>browser</td><td>Cursor</td><td>Pin a version instead of @latest</td></tr>
+</tbody></table></div></section>
+
+</div></main>
+</div>
+</body>
+</html>

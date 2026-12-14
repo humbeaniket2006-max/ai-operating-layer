@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Machines</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html" aria-current="page">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow">Machines</div><h1 class="title">Connect a machine. <span class="soft">Doctor scans locally and sends this server results, never secrets.</span></h1></div></div>
+<section class="card rise" style="margin-top:28px" aria-label="Create a machine token">
+<div class="card-h"><span><span class="mono" style="color:var(--muted);margin-right:12px">01</span>Create a machine token</span></div>
+<form class="card-b" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end" onsubmit="return false">
+<div class="field" style="flex:1 1 220px"><label for="m-name">Machine name</label><input id="m-name" class="input mono" value="aniket-laptop"></div>
+<div class="field" style="flex:0 1 200px"><label for="m-team">Team</label><select id="m-team" class="select"><option>Growth</option><option>Engineering</option><option>Marketing</option></select></div>
+<button class="btn" type="submit">Create token</button></form>
+<div class="card-b" style="padding-top:0"><div class="callout warn" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span class="mono" style="font-size:14px;color:var(--text)">orgr_mt_••••••••••••7c21</span><span>Shown once. Stored only as a hash on this server.</span><button class="btn secondary sm" type="button">Copy</button></div></div>
+</section>
+<section class="card rise" style="margin-top:14px;animation-delay:.08s" aria-label="Run Doctor">
+<div class="card-h"><span><span class="mono" style="color:var(--muted);margin-right:12px">02</span>Run Doctor on that machine</span></div>
+<div class="card-b"><div class="code"><div><span class="p">$</span> export ORGROOT_TOKEN=orgr_mt_…7c21</div><div><span class="p">$</span> orgroot doctor --upload https://orgroot.acme.internal</div></div>
+<div style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;font-size:14px">
+<div><strong style="font-weight:500">Sent to your server</strong><div style="color:var(--text-2)">Scores, findings, client and server names, Doctor version.</div></div>
+<div><strong style="font-weight:500">Never sent</strong><div style="color:var(--text-2)">Secret values, prompts, file contents, anything outside MCP configs.</div></div></div></div>
+</section>
+<section class="card rise" style="margin-top:14px;animation-delay:.16s" aria-label="Machines">
+<div class="card-h"><span><span class="mono" style="color:var(--muted);margin-right:12px">03</span>Machines</span><small>9 tokens · 1 waiting</small></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Machine</th><th>Team</th><th>Status</th><th class="num">Last upload</th><th></th></tr></thead><tbody>
+<tr><td class="mono">new-macbook</td><td>Design</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot wait"></span>Waiting for first scan</span></td><td class="num">–</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+<tr><td class="mono"><a href="machine.html">aniket-laptop</a></td><td>Growth</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot"></span>Grade 65 · 7 findings</span></td><td class="num">2 min</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+<tr><td class="mono"><a href="machine.html">build-runner-02</a></td><td>Engineering</td><td><span style="display:inline-flex;gap:10px;align-items:center;color:var(--danger)"><span class="dot" style="background:var(--danger)"></span>Last upload rejected · <span class="mono" style="font-size:12px">ORG-INGEST-422</span></span></td><td class="num">1 h</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+<tr class="stale"><td class="mono">design-ipad</td><td>Marketing</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot off"></span>Not seen in 7 days</span></td><td class="num">8 d</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+</tbody></table></div></section>
+
+</div></main>
+</div>
+</body>
+</html>

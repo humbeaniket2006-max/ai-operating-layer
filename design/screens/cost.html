@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · AI cost</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html" aria-current="page">AI cost</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><a href="errors.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;font-size:12.5px"><span class="dot wait"></span>1 integration needs attention</a><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow">AI cost</div><h1 class="title">$950 in the last 30 days <span class="soft">across 3 teams.</span></h1></div>
+<div class="seg" role="group" aria-label="Period"><button type="button" aria-pressed="false">7 days</button><button type="button" aria-pressed="true">30 days</button><button type="button" aria-pressed="false">90 days</button></div></div>
+<div class="callout warn" role="status" style="margin-top:22px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><strong style="font-weight:600">OpenAI: rate limit reached.</strong><span style="flex:1;min-width:240px">The OpenAI costs endpoint returned 429. Showing data from 6 hours ago. Orgroot retries automatically at 14:20 IST. Code <span class="mono">ORG-COST-429</span>.</span><a href="errors.html">Details</a></div>
+<div class="grid-stats" style="margin-top:14px">
+<div class="stat rise"><div class="k">Anthropic</div><div class="v">$812</div><div class="n">Synced 12 min ago · 3 workspaces</div></div>
+<div class="stat rise" style="animation-delay:.06s"><div class="k">OpenAI</div><div class="v">$138</div><div class="n" style="color:var(--accent-ink)">Stale · last sync 6 h ago</div></div>
+<div class="stat dark rise" style="animation-delay:.12s"><div class="k">Highest team</div><div class="v">Engineering</div><div class="n">$588 · 62% of total</div></div>
+</div>
+<section class="card rise" style="margin-top:14px;animation-delay:.18s" aria-label="Daily cost">
+<div class="card-h">Daily cost <small>all providers</small></div>
+<div class="card-b"><div class="cols" role="img" aria-label="Daily cost over 30 days, peaking on the 18th">
+<i style="height:30%"></i><i style="height:34%"></i><i style="height:28%"></i><i style="height:40%"></i><i style="height:44%"></i><i style="height:22%"></i><i style="height:18%"></i><i style="height:38%"></i><i style="height:46%"></i><i style="height:42%"></i><i style="height:50%"></i><i style="height:48%"></i><i style="height:20%"></i><i style="height:16%"></i><i style="height:52%"></i><i style="height:58%"></i><i style="height:61%"></i><i class="accent" style="height:88%"></i><i style="height:55%"></i><i style="height:24%"></i><i style="height:19%"></i><i style="height:47%"></i><i style="height:51%"></i><i style="height:49%"></i><i style="height:53%"></i><i style="height:45%"></i><i style="height:21%"></i><i style="height:17%"></i><i style="height:44%"></i><i style="height:39%"></i></div>
+<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)"><span>15 Nov</span><span>14 Dec</span></div></div></section>
+<section class="card rise" style="margin-top:14px;animation-delay:.24s" aria-label="Cost by team">
+<div class="card-h">By team <small>team-level only · nothing here is per person</small></div>
+<div class="card-b stack" style="gap:16px">
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:16px;align-items:center"><span>Engineering</span><div class="bar thick"><i class="accent" style="width:100%"></i></div><span class="num">$588</span></div>
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:16px;align-items:center"><span>Growth</span><div class="bar thick"><i style="width:41%"></i></div><span class="num">$244</span></div>
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:16px;align-items:center"><span>Marketing</span><div class="bar thick"><i style="width:20%"></i></div><span class="num">$118</span></div>
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:16px;align-items:center;color:var(--muted)"><span>Unassigned</span><div class="bar thick"><i style="width:0%"></i></div><span class="num">$0</span></div>
+</div></section>
+
+</div></main>
+</div>
+</body>
+</html>

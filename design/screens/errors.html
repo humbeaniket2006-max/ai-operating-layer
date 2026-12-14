@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Errors and limits</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><a href="errors.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;font-size:12.5px"><span class="dot wait"></span>1 integration needs attention</a><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="eyebrow">Error states</div><h1 class="title">Every failure says what happened, <span class="soft">why, and the exact fix.</span></h1>
+<p class="lead">Keys and configuration live only in .env, so the UI never asks for them. It only reports problems. Values are never shown, only variable names.</p>
+
+<h2 style="margin:36px 0 12px;font-weight:500;font-size:17px">1 · Global banner (instance-wide, degraded)</h2>
+<div class="callout danger" role="alert" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><strong>Database connection lost.</strong><span style="flex:1;min-width:240px">Nothing new is being saved. Retrying every 10 seconds. <span class="mono">ORG-DB-503</span></span><button class="btn secondary sm" type="button">Retry now</button></div>
+
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">2 · Page banner (one integration)</h2>
+<div class="stack">
+<div class="callout danger" role="alert" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><strong>Anthropic rejected ANTHROPIC_ADMIN_KEY.</strong><span style="flex:1;min-width:240px">The key was revoked or is wrong. Cost from Anthropic stopped on 14 Dec, 11:02 IST. Replace the key in .env and restart. <span class="mono">ORG-COST-401</span></span></div>
+<div class="callout warn" role="status" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><strong>OpenAI: rate limit reached.</strong><span style="flex:1;min-width:240px">Showing data from 6 hours ago. Retrying automatically at 14:20 IST. <span class="mono">ORG-COST-429</span></span></div>
+<div class="callout warn" role="status" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><strong>OPENAI_ADMIN_KEY is not an admin key.</strong><span style="flex:1;min-width:240px">The costs endpoint needs an organization admin key. Create one under Organization › Admin keys, put it in .env and restart. <span class="mono">ORG-COST-403</span></span></div>
+</div>
+
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">3 · Panel error (one panel failed, rest of the page works)</h2>
+<section class="card" style="max-width:520px"><div class="card-h">Findings by check</div><div class="empty"><img src="../images/glass-terminal.png" alt="" width="88" height="88" style="mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 70%);mask-image:radial-gradient(circle,#000 52%,transparent 70%)"><h3>This panel didn't load</h3><p>The rest of the dashboard is fine. Request ID <span class="mono">req_7f3a91</span> matches the server log. <span class="mono">ORG-UI-500</span></p><button class="btn secondary sm" type="button">Try again</button></div></section>
+
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">4 · Row status (machines and uploads)</h2>
+<section class="card"><div class="tbl-wrap"><table class="tbl"><tbody>
+<tr><td class="mono">build-runner-02</td><td style="color:var(--danger)"><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot" style="background:var(--danger)"></span>Upload rejected: report contained an unmasked secret. Not stored.</span></td><td class="mono num">ORG-INGEST-422</td></tr>
+<tr><td class="mono">old-laptop</td><td style="color:var(--danger)"><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot" style="background:var(--danger)"></span>Token revoked. Uploads are refused.</span></td><td class="mono num">ORG-INGEST-401</td></tr>
+<tr><td class="mono">ci-runner</td><td style="color:var(--accent-ink)"><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot wait"></span>Upload limit reached (60 per hour). Accepting again at 15:00 IST.</span></td><td class="mono num">ORG-INGEST-429</td></tr>
+</tbody></table></div></section>
+
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">5 · Toasts (result of an action)</h2>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><div class="toast" role="status"><span class="dot"></span>Mapping saved</div><div class="toast" role="status"><span class="dot"></span>Token for new-macbook revoked</div><div class="toast" role="alert" style="background:var(--danger)">Couldn't save mapping. Nothing changed. <span class="mono" style="font-size:11px">ORG-UI-500</span></div></div>
+
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">6 · Full page (startup)</h2>
+<p style="margin:0;color:var(--text-2)">Required .env problems replace the whole UI: <a href="config-error.html">see the configuration error page</a>.</p>
+
+<h2 style="margin:36px 0 12px;font-weight:500;font-size:17px">Error catalog</h2>
+<section class="card"><div class="tbl-wrap"><table class="tbl" style="min-width:860px"><thead><tr><th>Area</th><th>Code</th><th>What happened</th><th>Where it shows</th><th>Fix shown to the user</th></tr></thead><tbody><tr><td>Startup</td><td class="mono">ORG-CFG-001</td><td>Required variable missing</td><td>Full page</td><td>Add the variable named on the page to .env, then restart.</td></tr><tr><td>Startup</td><td class="mono">ORG-CFG-002</td><td>Variable has an invalid value</td><td>Full page</td><td>Shows the rule it broke, e.g. ORGROOT_SECRET under 32 bytes, password under 12 characters, ORGROOT_PUBLIC_URL not a URL.</td></tr><tr><td>Startup</td><td class="mono">ORG-CFG-003</td><td>Database unreachable</td><td>Full page</td><td>Check DATABASE_URL host, port and credentials, and that Postgres is running.</td></tr><tr><td>Startup</td><td class="mono">ORG-CFG-004</td><td>ltree extension missing</td><td>Full page</td><td>Run CREATE EXTENSION ltree; as a database owner.</td></tr><tr><td>Startup</td><td class="mono">ORG-CFG-005</td><td>Migration failed</td><td>Full page</td><td>Names the migration file. Restore from backup or fix and restart.</td></tr><tr><td>Runtime</td><td class="mono">ORG-DB-503</td><td>Database connection lost</td><td>Global banner</td><td>Nothing new is saved. Retries every 10 seconds and clears itself.</td></tr><tr><td>AI cost</td><td class="mono">ORG-COST-401</td><td>Provider key rejected</td><td>Banner on AI cost + overview tile</td><td>Replace ANTHROPIC_ADMIN_KEY or OPENAI_ADMIN_KEY in .env and restart.</td></tr><tr><td>AI cost</td><td class="mono">ORG-COST-403</td><td>Key is not an admin key, or the organization cannot use the cost API</td><td>Banner on AI cost</td><td>Create an admin key in the provider console. Anthropic admin keys start sk-ant-admin01-.</td></tr><tr><td>AI cost</td><td class="mono">ORG-COST-429</td><td>Provider rate limit reached</td><td>Banner on AI cost, stale label on numbers</td><td>Waits for the provider's Retry-After, shows the retry time, keeps cached data.</td></tr><tr><td>AI cost</td><td class="mono">ORG-COST-5XX</td><td>Provider unavailable</td><td>Banner on AI cost</td><td>Retries with backoff, shows the age of cached data.</td></tr><tr><td>AI cost</td><td class="mono">ORG-COST-STALE</td><td>Cost data older than twice the sync interval</td><td>Stale label on tiles</td><td>Usually follows one of the codes above.</td></tr><tr><td>Ingest</td><td class="mono">ORG-INGEST-401</td><td>Machine token unknown or revoked</td><td>Row status on Machines + CLI message</td><td>Create a new token for that machine.</td></tr><tr><td>Ingest</td><td class="mono">ORG-INGEST-413</td><td>Report larger than 256 KB</td><td>Row status + CLI message</td><td>Usually a broken config file on that machine. Run orgroot doctor locally to see it.</td></tr><tr><td>Ingest</td><td class="mono">ORG-INGEST-422</td><td>Report contained an unmasked secret, rejected and not stored</td><td>Row status + CLI message</td><td>Update Doctor on that machine; masking should have caught it. Report it as a bug.</td></tr><tr><td>Ingest</td><td class="mono">ORG-INGEST-429</td><td>Too many uploads from one machine (60 per hour)</td><td>Row status + CLI message</td><td>Wait for the time shown, or reduce how often the CLI runs.</td></tr><tr><td>Ingest</td><td class="mono">ORG-INGEST-400</td><td>Report format not recognised</td><td>Row status + CLI message</td><td>Doctor and server versions differ. Update one of them.</td></tr><tr><td>Auth</td><td class="mono">ORG-AUTH-401</td><td>Wrong admin password</td><td>Inline on the field</td><td>Shows attempts left before the lock.</td></tr><tr><td>Auth</td><td class="mono">ORG-AUTH-429</td><td>Too many sign-in attempts</td><td>Alert on login</td><td>Locked for 60 seconds from that address.</td></tr><tr><td>Auth</td><td class="mono">ORG-AUTH-440</td><td>Session expired</td><td>Login page notice</td><td>Sign in again. Sessions last 12 hours.</td></tr><tr><td>Any page</td><td class="mono">ORG-UI-500</td><td>A panel failed to load</td><td>Inside that panel only</td><td>Retry button and a request ID that matches the server log.</td></tr></tbody></table></div></section>
+
+</div></main>
+</div>
+</body>
+</html>

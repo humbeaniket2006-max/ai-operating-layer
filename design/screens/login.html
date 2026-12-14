@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Sign in</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<main style="min-height:100vh;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 420px;display:grid;place-items:center;padding:40px 24px"><div style="width:min(400px,100%)">
+<div class="brand" style="padding:0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</div>
+<h1 class="title" style="font-size:30px;margin-top:28px">Sign in to <span class="mono" style="font-size:.7em">orgroot.acme.internal</span></h1>
+<p class="lead" style="font-size:14.5px">There are no accounts. Use the admin password set in this server's .env.</p>
+<form class="stack" style="margin-top:24px" onsubmit="return false">
+<div class="field error"><label for="pw">Admin password</label><input id="pw" class="input" type="password" autocomplete="current-password" aria-invalid="true" aria-describedby="pw-help"><span id="pw-help" class="help">Wrong password. 3 attempts left before a 60 second lock.</span></div>
+<button class="btn" type="submit" style="width:100%">Sign in <span class="ar">→</span></button>
+</form>
+<div class="callout danger" role="alert" style="margin-top:20px"><strong>Too many attempts.</strong> Sign-in is locked for 60 seconds from this address. Code <span class="mono">ORG-AUTH-429</span>.</div>
+<p style="margin-top:28px;font-size:12.5px;color:var(--muted)">Lost the password? Change ORGROOT_ADMIN_PASSWORD in .env and restart the server.</p>
+</div></div>
+<div aria-hidden="true" style="flex:1 1 420px;min-height:320px;background:#C98A62 url(../images/scene-wall.jpg) center 40%/cover"></div>
+</main>
+</body>
+</html>
