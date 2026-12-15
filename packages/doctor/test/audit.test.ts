@@ -13,8 +13,9 @@ afterAll(() => rmSync(TMP, { recursive: true, force: true }));
 describe("source hygiene (Trojan Source class)", () => {
   it("src/ and test/ .ts files are ASCII only: invisible or bidi chars must be written as escapes", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
+    // test/ is flat; its .tmp changes while other test files run, so it must not be walked.
     for (const dir of ["src", "test"])
-      for (const f of readdirSync(`${root}${dir}`, { recursive: true, encoding: "utf8" }).filter((x) => x.endsWith(".ts"))) {
+      for (const f of readdirSync(`${root}${dir}`, { recursive: dir === "src", encoding: "utf8" }).filter((x) => x.endsWith(".ts"))) {
         const bad = readFileSync(`${root}${dir}/${f}`, "utf8").match(/[^\x00-\x7f]/);
         expect(bad?.[0].codePointAt(0)?.toString(16), `${dir}/${f}`).toBeUndefined();
       }

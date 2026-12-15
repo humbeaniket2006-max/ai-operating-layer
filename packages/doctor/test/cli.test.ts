@@ -142,6 +142,13 @@ describe("cli end to end", () => {
   });
 });
 
+// The built CLI uses the real platform, so the fixture home needs Claude Desktop's config at each platform's path.
+it.each(["darwin", "linux"] as const)("the fixture home has the same servers on %s", async (platform) => {
+  const r = await scan({ home: fx("all/home"), cwd: fx("all/project"), env: {}, platform });
+  expect(r.servers).toHaveLength(13);
+  expect(r.servers.filter((s) => s.client === "claude-desktop").map((s) => s.name).sort()).toEqual(["github", "remote"]);
+});
+
 // Spawns the built CLI (Doctor itself). `pnpm test` builds first.
 describe("built CLI", () => {
   const PKG = fileURLToPath(new URL("../", import.meta.url));

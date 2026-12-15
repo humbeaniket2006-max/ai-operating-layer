@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github@0.5.0"
+      ]
+    },
+    "remote": {
+      "url": "https://user:FAKEpassword123@mcp.example.com/sse?token=FAKEquerytoken99",
+      "type": "sse"
+    }
+  }
+}
