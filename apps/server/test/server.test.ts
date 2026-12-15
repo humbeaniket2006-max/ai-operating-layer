@@ -1,8 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
+import { hostname, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLI, fixtureMachine } from "./doctor";
 import { testDb, url as dbUrl } from "./pg";
 
 // Boots the built standalone server (as in the Docker image), bound to 127.0.0.1 while the public URL
@@ -208,6 +210,53 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     expect(await page()).toContain("Token revoked. Uploads are refused.");
     expect(log).not.toContain(token);
   });
+
+  it("the real CLI scans a machine, uploads, and the scan shows on Machines with ~ paths only", async () => {
+    const cookie = (await signIn(PASSWORD)).headers.get("set-cookie")!.split(";")[0]!;
+    const made = await go("/api/machines", { method: "POST", headers: { cookie, origin: base, "content-type": "application/json" }, body: JSON.stringify({ name: "cli-laptop", teamId: null }) });
+    const { id, token } = (await made.json()) as { id: string; token: string };
+    const machine = fixtureMachine();
+    const doctor = (args: string[], env: Record<string, string> = {}) =>
+      new Promise<{ code: number | null; out: string; err: string }>((resolve) => {
+        const p = spawn(process.execPath, [CLI, "doctor", ...args], { cwd: `${machine}/project`, env: { HOME: `${machine}/home`, USERPROFILE: `${machine}/home`, NODE_ENV: "production", ...env } });
+        let out = "";
+        let err = "";
+        p.stdout.on("data", (d) => (out += d));
+        p.stderr.on("data", (d) => (err += d));
+        p.on("close", (code) => resolve({ code, out, err }));
+      });
+    try {
+      const r = await doctor(["--json", "--upload", base], { ORGROOT_TOKEN: token });
+      expect(r.err).toBe(`Uploading this report to ${base}/api/v1/scans\nUploaded. See it on your server's Machines page.\n`);
+      expect(r.code).toBe(1); // critical findings, as without --upload
+      const local = JSON.parse(r.out) as { scores: { headline: number }; findings: unknown[] };
+
+      const html = (await (await go("/machines", { headers: { cookie } })).text()).replaceAll("<!-- -->", "");
+      expect(html).toContain("cli-laptop");
+      expect(html).toContain(`Grade ${local.scores.headline} · ${local.findings.length} findings`);
+      const [row] = await database.db<{ report: { findings: { sourceFile: string }[]; servers: { sourceFile: string }[]; files: { path: string }[] } }[]>`select report from scans where machine_id = ${id}`;
+      const { findings, servers, files } = row!.report;
+      const paths = [...findings.map((f) => f.sourceFile), ...servers.map((s) => s.sourceFile), ...files.map((f) => f.path)];
+      expect(paths.length).toBeGreaterThan(20);
+      expect(paths.filter((p) => !p.startsWith("~/"))).toEqual([]);
+      for (const text of [JSON.stringify(row!.report), html]) {
+        expect(text).not.toContain(machine);
+        expect(text).not.toMatch(/\/(?:Users|home)\/\w/);
+        expect(text).not.toContain("FAKE");
+      }
+      for (const name of [userInfo().username, hostname()]) if (name.length > 5) expect(JSON.stringify(row!.report).toLowerCase()).not.toContain(name.toLowerCase());
+
+      const refused = await doctor(["--upload", base], { ORGROOT_TOKEN: `orgr_mt_${"0".repeat(43)}` });
+      expect(refused.code).toBe(2);
+      expect(refused.err).toContain("orgroot: upload refused: ORG-INGEST-401 Machine token unknown or revoked. Fix: Create a new token for that machine.");
+      const missing = await doctor(["--upload", base]);
+      expect(missing.code).toBe(2);
+      expect(missing.err).toContain("ORGROOT_TOKEN");
+      expect(log).not.toContain(token);
+    } finally {
+      rmSync(machine, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   it("shows the lock alert to the locked address only, with or without ?locked=1", async () => {
     const from = (ip: string) => ({ "x-forwarded-for": ip });

@@ -20,8 +20,8 @@ Windsurf: global configs in your home folder and project configs in the current 
 10 static checks and prints four sub-scores (Security, Cost, Auth, Reliability) and a headline
 grade, which is the lowest sub-score.
 
-Doctor is read-only. It never starts or connects to an MCP server, makes no network calls, never
-writes to config files, and masks secret values in its output.
+Doctor is read-only. It never starts or connects to an MCP server, makes no network call unless you
+pass `--upload`, never writes to config files, and masks secret values in its output.
 
 ### Run it
 
@@ -34,7 +34,13 @@ pnpm build
 pnpm exec orgroot doctor                        # colour terminal report
 pnpm exec orgroot doctor --json                 # same data as JSON
 pnpm exec orgroot doctor --allowlist allow.json
+ORGROOT_TOKEN=... pnpm exec orgroot doctor --upload https://orgroot.example.internal
 ```
+
+`--upload` sends the report to your own Orgroot Server and nowhere else. The token comes from the
+server's Machines page and is read only from `ORGROOT_TOKEN`. The URL must be `https://`, except for
+localhost and 127.0.0.1. Before sending, your home folder becomes `~`, your user and host names are
+removed, and masked secrets lose the first characters the local report shows.
 
 `--allowlist` takes a JSON array of entries that match a server by name and package, or by
 name and URL:
@@ -47,7 +53,7 @@ name and URL:
 ```
 
 Exit codes: `0` no critical findings, `1` at least one critical finding, `2` usage or internal
-error.
+error, or a failed upload.
 
 Check metadata (title, OWASP MCP Top 10 id, severity, fix hint) lives in [`rules/`](rules/).
 The security audit of Doctor is in

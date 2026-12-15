@@ -1,3 +1,4 @@
+import { tilde } from "@orgroot/doctor/privacy";
 import type { Report } from "@orgroot/doctor/report";
 import { z } from "zod";
 import { sql, type Sql } from "./db";
@@ -43,8 +44,11 @@ export const reportSchema: z.ZodType<Report> = z.strictObject({
   errors: z.array(z.string()),
 });
 
-/** Postgres text and jsonb can't hold NUL or lone surrogates, which a config may contain as JSON escapes. */
-const storable = (_key: string, v: unknown) => (typeof v === "string" ? v.replace(/\0|\p{Surrogate}/gu, "�") : v);
+/**
+ * Every string, before it is checked and stored: home folders become "~" (Doctor already does this; an
+ * older or modified client may not), and NUL and lone surrogates, which Postgres can't hold, become U+FFFD.
+ */
+const storable = (_key: string, v: unknown) => (typeof v === "string" ? tilde(v.replace(/\0|\p{Surrogate}/gu, "\ufffd")) : v);
 
 /** Parse a report body: the report, or the catalog code that refuses it. */
 export function parseReport(body: string): { report: Report } | { code: "ORG-INGEST-400" | "ORG-INGEST-422" } {

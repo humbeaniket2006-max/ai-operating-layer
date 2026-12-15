@@ -121,7 +121,7 @@ export function Connect({ publicUrl, teams }: { publicUrl: string; teams: readon
           <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, fontSize: 14 }}>
             <div>
               <strong style={{ fontWeight: 500 }}>Sent to your server</strong>
-              <div style={{ color: "var(--text-2)" }}>Scores, findings, client and server names, Doctor version.</div>
+              <div style={{ color: "var(--text-2)" }}>Scores, findings, client and server names, Doctor version. Config paths are sent, with your home folder shown as ~.</div>
             </div>
             <div>
               <strong style={{ fontWeight: 500 }}>Never sent</strong>

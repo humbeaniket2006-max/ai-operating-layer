@@ -53,6 +53,15 @@ describe("plaintext-secret", () => {
     expect(mask("short")).toBe("****");
     expect(mask("1234567")).toBe("****");
     expect(isLiteralSecret("X", FAKE.GHP)).toBe(true);
+    // Anthropic and OpenAI key shapes (placeholders), alone, inside an argument, and glued to other text.
+    for (const key of ["s" + "k-ant-api03-FAKE" + "x".repeat(40), "s" + "k-ant-admin01-FAKE" + "x".repeat(40), "s" + "k-proj-FAKE" + "x".repeat(40)]) {
+      expect(isLiteralSecret("X", key)).toBe(true);
+      for (const p of [{ env: { X: key } }, { args: ["--x", key] }, { args: [`--x=${key}`] }, { headers: { X: key } }, { url: `https://h.example/?x=${key}` }, { args: [`prefix${key}`] }]) {
+        const hits = run("plaintext-secret", [srv(p)]);
+        expect(hits.length, Object.keys(p)[0]).toBeGreaterThan(0);
+        expect(hits[0]!.message).not.toContain("FAKE");
+      }
+    }
     // Ordinary names that contain "sk-" are not keys; a key glued to other text still is.
     for (const v of ["@acme/task-management-server", "Task-manager-for-everything", "disk-cleaner-mcp-server"]) expect(isLiteralSecret("X", v), v).toBe(false);
     for (const v of [`k=${FAKE.SK}`, `%3D${FAKE.SK}`, `/${FAKE.SK}`]) expect(isLiteralSecret("X", v), v).toBe(true);

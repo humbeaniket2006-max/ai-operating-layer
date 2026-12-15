@@ -14,15 +14,23 @@ const FAKES: Record<string, string> = {
   __BEARER_TOKEN__: "FAKEbearer0000000000",
 };
 
-/** Run the built CLI (`orgroot doctor --json`) on Doctor's fixture home; folders are shown as /home/dev and /work/app. */
-export async function runDoctor(): Promise<string> {
+export const CLI = fileURLToPath(new URL("../../../packages/doctor/dist/cli.js", import.meta.url));
+
+/** A copy of Doctor's fixture machine (home/ and project/) holding the fake secrets. The caller removes it. */
+export function fixtureMachine(): string {
   const dir = mkdtempSync(fileURLToPath(new URL(".tmp/doctor-", import.meta.url)));
+  cpSync(SRC, dir, { recursive: true });
+  for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
+    if (!statSync(`${dir}/${f}`).isFile()) continue;
+    writeFileSync(`${dir}/${f}`, readFileSync(`${dir}/${f}`, "utf8").replace(/__[A-Z0-9]+_(?:TOKEN|KEY)__/g, (m) => FAKES[m] ?? m));
+  }
+  return dir;
+}
+
+/** Run the built CLI (`orgroot doctor --json`) on the fixture machine; its folders are shown as /home/dev and /work/app. */
+export async function runDoctor(): Promise<string> {
+  const dir = fixtureMachine();
   try {
-    cpSync(SRC, dir, { recursive: true });
-    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
-      if (!statSync(`${dir}/${f}`).isFile()) continue;
-      writeFileSync(`${dir}/${f}`, readFileSync(`${dir}/${f}`, "utf8").replace(/__[A-Z0-9]+_(?:TOKEN|KEY)__/g, (m) => FAKES[m] ?? m));
-    }
     let out = "";
     const io = { home: `${dir}/home`, cwd: `${dir}/project`, env: {}, platform: "darwin" as const };
     const code = await main({ ...io, argv: ["doctor", "--json"], stdout: { write: (s: string) => (out += s) }, stderr: { write: () => {} } });

@@ -7,8 +7,9 @@ export const mask = (v: string): string => (v.length < 8 ? "****" : `${v.slice(0
 
 // Single alternation of fixed prefixes, each followed by one character class: linear time.
 // "sk-" is skipped after two letters: "task-manager-for-everything" and "disk-..." are names, not keys.
+// "sk-ant-" and "sk-proj-" are specific enough to match anywhere.
 // Also used by the server to refuse reports with an unmasked secret.
-export const KNOWN_PREFIX = /(?<![A-Za-z]{2})sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[bp]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}/;
+export const KNOWN_PREFIX = /sk-(?:ant|proj)-[A-Za-z0-9_-]{16,}|(?<![A-Za-z]{2})sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[bp]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}/;
 const SECRET_NAME = /key|token|secret|password/i;
 // ${VAR}, ${env:VAR}, ${input:x}, $VAR, %VAR%: references, not literals.
 const REFERENCE = /\$\{|^\$[A-Za-z_]\w*$|^%[A-Za-z_]\w*%$/;

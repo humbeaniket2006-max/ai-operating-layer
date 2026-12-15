@@ -1,6 +1,6 @@
 # Doctor static core: security audit
 
-Scope: `packages/doctor` (src, tests, fixtures) and `rules/`. First audit 2026-12-13; updated 2026-12-14 after the week-1 fix round (F4, F8, F9 fixed; load contexts, rules packaging, 1 MB cap, test lint).
+Scope: `packages/doctor` (src, tests, fixtures) and `rules/`. First audit 2026-12-13; updated 2026-12-14 after the week-1 fix round (F4, F8, F9 fixed; load contexts, rules packaging, 1 MB cap, test lint); 2026-12-15 for `--upload` (I1 changed, I5 added).
 Method: manual audit following the written steps in the task (the `/auditing-code-for-vulnerabilities`
 and `/auditing-mcp-servers` skills were not installed). No semgrep or CodeQL (not on PATH, not installed).
 
@@ -24,10 +24,11 @@ and `/auditing-mcp-servers` skills were not installed). No semgrep or CodeQL (no
 
 | Id | Invariant |
 | -- | --------- |
-| I1 | Doctor never spawns a process or makes a network call. |
+| I1 | Doctor never spawns a process. It makes no network call unless `--upload <url>` is passed, and then only to the given URL. |
 | I2 | Doctor never writes outside its own stdout/stderr. |
 | I3 | No secret appears unmasked in terminal, JSON, errors, stack traces or test snapshots. |
 | I4 | A malicious config cannot crash, hang or falsify the report (hide its own findings or change other servers' scores). |
+| I5 | An uploaded report holds no secret characters, home folder path, user name, host name or environment value. |
 
 ## 2. Coverage
 
@@ -37,6 +38,7 @@ and `/auditing-mcp-servers` skills were not installed). No semgrep or CodeQL (no
 | Normalization | `src/normalize.ts` | full | All four layouts, prototype keys, type coercion, `packageOf`, `project` (load context) and `loadedTogether`, which is bounded to 4 others per item so it stays linear (F7 class). |
 | Checks (10) | `src/checks/*.ts` | full | Every regex timed on 100 KB inputs; evasion and message-leak review per check. |
 | Scan pipeline, score | `src/scan.ts`, `src/score.ts` | full | Check isolation, note appending, sorting, per-hit severity override (F8). Rules are read from `dist/rules/` when built (copied by `pnpm build`) and from the repo's `rules/` when run from source; a test runs the built CLI copied outside the repo. |
+| Upload | `src/upload.ts`, `src/privacy.ts` | full | URL and token rules, redirects, error text, what is removed before sending (section 2.1). |
 | Output | `src/output.ts`, `src/cli.ts` | full | Sanitizer, JSON escaping, error path, exit codes, argv parsing. |
 | Rule metadata | `rules/*.json` | full | Accuracy review in section 6. |
 | Tests and fixtures | `test/**` | partial | Reviewed for real-home access and secret exposure only. `pnpm lint` now type-checks tests (`tsconfig.test.json`). Tests spawn `mkfifo` and `node dist/cli.js` (Doctor itself), write to the gitignored `test/.tmp/`, and one test copies `dist/` to an `os.tmpdir()` folder it deletes afterwards. That is test setup, not Doctor. A test keeps `src/` and `test/` ASCII-only (F9). |
@@ -50,6 +52,34 @@ Not covered:
 - Memory use on worst-case input: with the 1 MB cap, the largest hostile config (8,012 servers, all checks firing) completes in 0.97 s with a 19 MB JSON report and 218 MB peak RSS. At the old 5 MB cap it was 3.1 s, 90 MB of JSON and about 820 MB. Not a test: measured by hand with `/usr/bin/time -l`.
 - version-drift still compares across all clients and projects by design (drift between clients is what it reports); only duplicate-server and shared-secret are limited to one load context.
 - Behaviour of the MCP clients themselves: whether a client really loads a given file is out of scope.
+
+### 2.1 `--upload` (2026-12-15)
+
+`src/upload.ts` is the only file that uses the network; `src/cli.ts` calls it once, after the URL and
+token are checked. Tests are in `packages/doctor/test/upload.test.ts`.
+
+| Control | Behaviour |
+| ------- | --------- |
+| Destination | `<url>/api/v1/scans`, printed to stderr before sending. Redirects are refused, so the token and report can't be passed on to another host. |
+| Transport | `https://` only; `http://` for `localhost` and `127.0.0.1`. URLs with credentials, a query or a fragment are refused without being echoed. |
+| Token | Read from `ORGROOT_TOKEN` only; there is no flag, because other users can see a process's arguments. Never printed, also when malformed. |
+| Server answers | Only `code`, `message` and `fix` are printed, with terminal escapes removed. Other bodies are never quoted. |
+| Failure | Exit code 2. The local report is still printed. |
+
+What the local report holds that could identify a person, and what `--upload` sends instead:
+
+| Found in the report | Where | Sent as |
+| ------------------- | ----- | ------- |
+| Home folder, usually with the user name | `sourceFile`, `files[].path`, messages for `broad-fs-root` (lower-cased) and `config-invalid` (JSON-escaped) | `~` |
+| `COPILOT_HOME`, `APPDATA` values | paths, when they are outside the home folder | `$COPILOT_HOME`, `%APPDATA%` |
+| User name | server names, package names, paths outside the home folder | `<user>` |
+| Host name | the URL host in `insecure-remote` messages, server names | `<host>` |
+| First 4 characters of each masked secret | `plaintext-secret` messages | `****` |
+
+Still sent by design: environment variable names (not values), server and package names, hosts of
+remote servers that use plain http, and project paths outside a home folder. User and host names under
+3 characters, or generic ones such as `root`, are left as they are. The server replaces home folders
+with `~` again before storing.
 
 ## 3. Worklist summary
 

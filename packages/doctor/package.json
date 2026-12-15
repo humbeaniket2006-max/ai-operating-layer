@@ -8,6 +8,10 @@
     "orgroot": "dist/cli.js"
   },
   "exports": {
+    "./privacy": {
+      "types": "./dist/privacy.d.ts",
+      "default": "./dist/privacy.js"
+    },
     "./report": {
       "types": "./dist/scan.d.ts",
       "default": "./dist/scan.js"

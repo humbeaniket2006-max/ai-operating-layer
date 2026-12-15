@@ -13,6 +13,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Codex, VS Code and Windsurf, with 10 static checks and Security, Cost, Auth and Reliability
   scores. Flags: `--json`, `--allowlist <file>`.
 - `--json` reports include the Doctor `version`.
+- `orgroot doctor --upload <url>` sends the report to your Orgroot Server, with the machine token
+  from `ORGROOT_TOKEN`. Only over https (http for localhost and 127.0.0.1), only to that URL, and
+  only with this flag. Home folder paths are sent as `~`; user names, host names and the visible
+  characters of masked secrets are removed first.
 - Allowlist entries match on name and package, or name and URL.
 - Check metadata in `rules/`, with a source URL for every known server.
 - Static security audit of Doctor in `docs/security/doctor-static-audit.md`.
@@ -39,7 +43,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     machine's status, and revoke its token.
   - `POST /api/v1/scans`: takes Doctor's `--json` report with a machine token. Reports over
     256 KB, in an unknown format or holding an unmasked secret are refused and not stored;
-    60 uploads per hour per machine.
+    60 uploads per hour per machine. Home folder paths are stored as `~`.
   - Database schema for teams, machines, scans, findings and cost. Runs on PostgreSQL 13+
     with the `ltree` extension, without superuser rights, with row level security on.
   - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with

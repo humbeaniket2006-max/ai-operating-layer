@@ -41,7 +41,7 @@ describe("Machines page (design/screens/machines.html)", () => {
   it("has the title, the three numbered cards and the sent / never sent columns", async () => {
     const out = await page();
     expect(out).toContain('Connect a machine. <span class="soft">Doctor scans locally and sends this server results, never secrets.</span>');
-    for (const s of ["01</span>Create a machine token", "02</span>Run Doctor on that machine", "03</span>Machines", "Sent to your server", "Scores, findings, client and server names, Doctor version.", "Never sent", "Secret values, prompts, file contents, anything outside MCP configs."]) expect(out).toContain(s);
+    for (const s of ["01</span>Create a machine token", "02</span>Run Doctor on that machine", "03</span>Machines", "Sent to your server", "Scores, findings, client and server names, Doctor version. Config paths are sent, with your home folder shown as ~.", "Never sent", "Secret values, prompts, file contents, anything outside MCP configs."]) expect(out).toContain(s);
     expect(out).toContain('<span class="p">$</span> export ORGROOT_TOKEN=orgr_mt_…</div>');
     expect(out).toContain('<span class="p">$</span> orgroot doctor --upload https://orgroot.example.internal</div>');
   });

@@ -1,17 +1,24 @@
 #!/usr/bin/env node
 import { realpathSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, hostname, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readRegularFile } from "./discover.js";
 import { renderJson, renderText, sanitize } from "./output.js";
+import { forUpload } from "./privacy.js";
 import { scan } from "./scan.js";
 import type { AllowEntry, ScanEnv } from "./types.js";
+import { ingestUrl, machineToken, upload } from "./upload.js";
 
 export interface Io extends ScanEnv {
   argv: string[];
   stdout: { write(s: string): unknown; isTTY?: boolean };
   stderr: { write(s: string): unknown };
+  /** Account and machine names, removed from uploaded reports. */
+  user?: string;
+  host?: string;
+  /** Called only with --upload. */
+  fetch?: typeof fetch;
 }
 
 const str = (o: object, k: string): string | undefined => {
@@ -35,22 +42,30 @@ async function readAllowlist(file: string): Promise<AllowEntry[]> {
   });
 }
 
-const USAGE = "usage: orgroot doctor [--json] [--allowlist <file>]";
+const USAGE = "usage: orgroot doctor [--json] [--allowlist <file>] [--upload <url>]";
 
-/** `orgroot doctor [flags]`. Returns the exit code: 0 ok, 1 critical finding, 2 internal error. */
+/** `orgroot doctor [flags]`. Returns the exit code: 0 ok, 1 critical finding, 2 internal error or failed upload. */
 export async function main(io: Io): Promise<number> {
   try {
     const { values, positionals } = parseArgs({
       args: io.argv,
-      options: { json: { type: "boolean" }, allowlist: { type: "string" } },
+      options: { json: { type: "boolean" }, allowlist: { type: "string" }, upload: { type: "string" } },
       strict: true,
       allowPositionals: true,
     });
     if (positionals.length !== 1 || positionals[0] !== "doctor") throw new Error(USAGE);
+    // Checked before scanning, so a wrong URL or a missing token fails at once and nothing is sent.
+    const target = values.upload === undefined ? undefined : { url: ingestUrl(values.upload), token: machineToken(io.env) };
     const allowlist = values.allowlist === undefined ? undefined : await readAllowlist(values.allowlist);
     const report = await scan(io, allowlist);
     const color = !values.json && io.stdout.isTTY === true && !io.env.NO_COLOR;
     io.stdout.write(values.json ? renderJson(report) + "\n" : renderText(report, color));
+    if (target) {
+      // stderr, so --json output on stdout stays plain JSON.
+      io.stderr.write(`Uploading this report to ${target.url.href}\n`);
+      await upload(target.url, target.token, forUpload(report, io), io.fetch ?? fetch);
+      io.stderr.write("Uploaded. See it on your server's Machines page.\n");
+    }
     if (report.errors.length) return 2;
     return report.findings.some((f) => f.severity === "critical") ? 1 : 0;
   } catch (err) {
@@ -60,6 +75,15 @@ export async function main(io: Io): Promise<number> {
   }
 }
 
+/** The account name; userInfo() throws when the user id has no entry, as in some containers. */
+const userName = () => {
+  try {
+    return userInfo().username;
+  } catch {
+    return "";
+  }
+};
+
 const entry = process.argv[1];
 if (entry && realpathSync(entry) === fileURLToPath(import.meta.url)) {
   process.exitCode = await main({
@@ -68,6 +92,8 @@ if (entry && realpathSync(entry) === fileURLToPath(import.meta.url)) {
     cwd: process.cwd(),
     env: process.env,
     platform: process.platform,
+    user: userName(),
+    host: hostname(),
     stdout: process.stdout,
     stderr: process.stderr,
   });

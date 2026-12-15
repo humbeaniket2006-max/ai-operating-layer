@@ -90,7 +90,7 @@ describe("cli end to end", () => {
     for (const argv of [[], ["--json"], ["scan"], ["doctor", "extra"]]) {
       err = "";
       expect(await main({ ...io, argv }), JSON.stringify(argv)).toBe(2);
-      expect(err).toContain("usage: orgroot doctor [--json] [--allowlist <file>]");
+      expect(err).toContain("usage: orgroot doctor [--json] [--allowlist <file>] [--upload <url>]");
     }
   });
 

@@ -12,8 +12,8 @@ pnpm lint   # type-check
 
 ## Ground rules
 
-- Doctor must stay read-only: no process spawning, no network calls, no writes
-  to config files. Pull requests that break this are not merged.
+- Doctor must stay read-only: no process spawning, no writes to config files, and
+  no network calls except the one `--upload` makes to the URL the user passes. Pull requests that break this are not merged.
 - Never print or store a secret value. Use the existing masking helper.
 - Tests must not read your real home directory. Pass a fixture home dir,
   cwd, env and platform to discovery.

@@ -20,6 +20,8 @@ const machines = await import("../app/api/machines/route");
 
 const FIXTURE = readFileSync(new URL("fixtures/doctor-report.json", import.meta.url), "utf8");
 const report = () => JSON.parse(FIXTURE);
+/** The fixture as the server keeps it. */
+const stored = () => JSON.parse(FIXTURE.replaceAll("/home/dev/", "~/"));
 
 describe("machine tokens", () => {
   it("are orgr_mt_ plus 32 random bytes in fixed-length base62", () => {
@@ -67,7 +69,7 @@ describe("hasSecret", () => {
 describe("parseReport", () => {
   it("the committed fixture is what the real CLI prints today, and it is accepted", async () => {
     expect(await runDoctor()).toBe(FIXTURE);
-    expect(parseReport(FIXTURE)).toEqual({ report: report() });
+    expect(parseReport(FIXTURE)).toEqual({ report: stored() });
   });
   it.each([
     ["not JSON", "{"],
@@ -163,9 +165,9 @@ describe.skipIf(!url)("machines and ingest on Postgres (needs ORGROOT_TEST_DATAB
     expect(await r.json()).toEqual({ id: "1", grade: 0, findings: report().findings.length });
     const [scan] = await db`select * from scans`;
     const { headline, security, cost, auth, reliability } = report().scores;
-    expect(scan).toMatchObject({ machine_id: id, doctor_version: report().version, headline, security, cost, auth, reliability, report: report() });
-    const stored = await db`select check_id, severity, category, server, client from findings order by id`;
-    expect([...stored]).toEqual(report().findings.map((f: Record<string, string>) => ({ check_id: f.checkId, severity: f.severity, category: f.category, server: f.server, client: f.client })));
+    expect(scan).toMatchObject({ machine_id: id, doctor_version: report().version, headline, security, cost, auth, reliability, report: stored() });
+    const rows = await db`select check_id, severity, category, server, client from findings order by id`;
+    expect([...rows]).toEqual(report().findings.map((f: Record<string, string>) => ({ check_id: f.checkId, severity: f.severity, category: f.category, server: f.server, client: f.client })));
     expect(machineStatus(await row())).toEqual({ kind: "graded", grade: 0, findings: report().findings.length });
   });
 
@@ -175,6 +177,25 @@ describe.skipIf(!url)("machines and ingest on Postgres (needs ORGROOT_TEST_DATAB
     const clean = { ...report(), findings: [], scores: { security: 100, cost: 100, auth: 100, reliability: 100, headline: 100 } };
     expect((await upload(token, JSON.stringify(clean))).status).toBe(201);
     expect(machineStatus(await row())).toEqual({ kind: "graded", grade: 100, findings: 0 });
+  });
+
+  it("stores raw home folders from any client as ~, in every part of the report", async () => {
+    const { token } = await made();
+    const r = report();
+    r.findings[0].sourceFile = "/Users/alice/.cursor/mcp.json";
+    r.findings[1].message = 'projects["/Users/alice/app"].mcpServers is not an object.';
+    r.servers[0].sourceFile = "C:\\Users\\alice\\.codex\\config.toml";
+    r.files[0].path = "/home/alice/.claude.json";
+    r.errors = ["failed in /home/alice/x"];
+    expect((await upload(token, JSON.stringify(r))).status).toBe(201);
+    const [scan] = await db<{ report: ReturnType<typeof report> }[]>`select report from scans`;
+    const kept = scan!.report;
+    expect(kept.findings[0].sourceFile).toBe("~/.cursor/mcp.json");
+    expect(kept.findings[1].message).toBe('projects["~/app"].mcpServers is not an object.');
+    expect(kept.servers[0].sourceFile).toBe("~/.codex/config.toml");
+    expect(kept.files[0].path).toBe("~/.claude.json");
+    expect(kept.errors).toEqual(["failed in ~/x"]);
+    expect(JSON.stringify(kept)).not.toMatch(/alice|\/Users\/|\/home\//);
   });
 
   it("stores names with NUL and lone surrogates, which Postgres can't hold, as U+FFFD", async () => {
