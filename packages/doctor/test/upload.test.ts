@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -46,10 +46,14 @@ describe("no network without --upload (I1)", () => {
 
 describe("--upload", () => {
   it("sends the report to <url>/api/v1/scans once, says where first, and keeps output and exit code", async () => {
-    const plain = await cli(["--json"]);
+    // The project is inside the home folder, so every path must be sent as ~ wherever this repo is checked out.
+    const home = `${TMP}machine`;
+    cpSync(fx("all/home"), home, { recursive: true });
+    cpSync(fx("all/project"), `${home}/project`, { recursive: true });
+    const plain = await cli(["--json"], { home, cwd: `${home}/project` });
     const order: string[] = [];
     const fetch = vi.fn(async () => (order.push("sent"), new Response("{}", { status: 201 })));
-    const io = { home: fx("all/home"), cwd: fx("all/project"), env: { ORGROOT_TOKEN: ` ${TOKEN}\n` }, platform: "darwin" as const };
+    const io = { home, cwd: `${home}/project`, env: { ORGROOT_TOKEN: ` ${TOKEN}\n` }, platform: "darwin" as const };
     let out = "";
     const code = await main({ ...io, argv: ["doctor", "--json", "--upload", "https://orgroot.example.internal/"], fetch, stdout: { write: (s: string) => (out += s) }, stderr: { write: (s: string) => order.push(s) } });
     expect(code).toBe(1); // unchanged: the fixture has critical findings
@@ -63,7 +67,8 @@ describe("--upload", () => {
     expect(Object.keys(sent)).toEqual(Object.keys(local));
     expect(sent.scores).toEqual(local.scores);
     expect(sent.findings).toHaveLength(local.findings.length);
-    expect(init.body).not.toContain(fx(""));
+    expect(plain.out).toContain(home);
+    expect(init.body).not.toContain(home);
   });
 
   it("exits 0 after an upload without critical findings", async () => {

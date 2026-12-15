@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { hostname, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -220,9 +220,11 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     const made = await go("/api/machines", { method: "POST", headers: { cookie, origin: base, "content-type": "application/json" }, body: JSON.stringify({ name: "cli-laptop", teamId: null }) });
     const { id, token } = (await made.json()) as { id: string; token: string };
     const machine = fixtureMachine();
+    // Inside the home folder, so every path must be shown as ~ wherever this repo is checked out.
+    renameSync(`${machine}/project`, `${machine}/home/project`);
     const doctor = (args: string[], env: Record<string, string> = {}) =>
       new Promise<{ code: number | null; out: string; err: string }>((resolve) => {
-        const p = spawn(process.execPath, [CLI, "doctor", ...args], { cwd: `${machine}/project`, env: { HOME: `${machine}/home`, USERPROFILE: `${machine}/home`, NODE_ENV: "production", ...env } });
+        const p = spawn(process.execPath, [CLI, "doctor", ...args], { cwd: `${machine}/home/project`, env: { HOME: `${machine}/home`, USERPROFILE: `${machine}/home`, NODE_ENV: "production", ...env } });
         let out = "";
         let err = "";
         p.stdout.on("data", (d) => (out += d));
