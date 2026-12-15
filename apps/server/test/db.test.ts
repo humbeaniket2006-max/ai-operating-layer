@@ -13,6 +13,13 @@ const url = process.env.ORGROOT_TEST_DATABASE_URL;
 if (process.env.CI && !url) throw new Error("ORGROOT_TEST_DATABASE_URL is required in CI");
 const opts = { max: 1, onnotice: () => {} } as const;
 
+describe("ping", () => {
+  it("answers false when the database accepts the query but never replies", async () => {
+    const frozen = (() => new Promise(() => {})) as unknown as postgres.Sql;
+    expect(await ping(frozen, 20)).toBe(false);
+  });
+});
+
 describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
   const admin = postgres(url!, opts);
   const names = { main: `orgroot_t_${process.pid}_a`, bad: `orgroot_t_${process.pid}_b` };

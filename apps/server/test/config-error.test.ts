@@ -33,6 +33,16 @@ describe("configuration error page (design/screens/config-error.html)", () => {
     expect(html).not.toMatch(/https?:\/\//);
   });
 
+  // An undefined var() voids the whole declaration: the page fell back to the browser's serif font.
+  it("defines every CSS variable it uses, and loads Geist from this server", () => {
+    const html = configErrorHtml(two);
+    const defined = new Set([...html.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+    const used = new Set([...html.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]));
+    expect([...used].filter((v) => !defined.has(v))).toEqual([]);
+    expect(html).toContain('url("/fonts/Geist-Variable.woff2")');
+    expect(html).toContain('url("/fonts/GeistMono-Variable.woff2")');
+  });
+
   it.each(["ORG-CFG-002", "ORG-CFG-004", "ORG-CFG-005"] as const)("renders %s with a singular count", (code) => {
     const html = configErrorHtml([{ code, subject: code === "ORG-CFG-005" ? "0001_init.sql" : "DATABASE_URL", problem: "p", fix: "f" }]);
     expect(html).toContain(`Server not ready · ${code}`);

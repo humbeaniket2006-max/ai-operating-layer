@@ -43,7 +43,7 @@ describe("proxy while startup checks fail", () => {
   it("does not run on static assets", () => {
     const re = new RegExp(`^${config.matcher[0]}$`);
     expect(re.test("/machines")).toBe(true);
-    for (const p of ["/_next/static/x.js", "/images/glass-box.png", "/icon.svg"]) expect(re.test(p), p).toBe(false);
+    for (const p of ["/_next/static/x.js", "/images/glass-box.png", "/fonts/Geist-Variable.woff2", "/icon.svg"]) expect(re.test(p), p).toBe(false);
   });
 });
 

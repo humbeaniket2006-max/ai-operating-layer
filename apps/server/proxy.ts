@@ -52,4 +52,4 @@ export async function proxy(request: NextRequest): Promise<Response> {
   return redirect(request, session === "expired" ? "/login?expired=1" : "/login");
 }
 
-export const config = { matcher: ["/((?!_next/|images/|icon\\.svg).*)"] };
+export const config = { matcher: ["/((?!_next/|images/|fonts/|icon\\.svg).*)"] };

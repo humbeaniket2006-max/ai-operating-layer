@@ -88,6 +88,18 @@ describe("built server in configuration-error mode, bound to 127.0.0.1", () => {
     expect(await api.json()).toMatchObject({ code: "ORG-CFG-001" });
   });
 
+  it("serves the Geist fonts the page names", async () => {
+    const html = await (await get("/")).text();
+    const urls = [...html.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map((m) => m[1]!);
+    expect(urls).toHaveLength(2);
+    for (const u of urls) {
+      const res = await get(u);
+      expect(res.status, u).toBe(200);
+      expect(res.headers.get("content-type"), u).toBe("font/woff2");
+      await res.body?.cancel();
+    }
+  });
+
   it("serves static assets normally and never logs a value", async () => {
     const img = await get("/images/glass-padlock.png");
     expect(img.status).toBe(200);
@@ -155,7 +167,7 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     expect(r.status).toBe(303);
     expect(r.headers.get("location")).toBe("/");
     const setCookie = r.headers.get("set-cookie")!;
-    expect(setCookie).toMatch(/^orgroot_session=v1\.[^;]+; Path=\/; Max-Age=43200; HttpOnly; SameSite=Strict$/);
+    expect(setCookie).toMatch(/^orgroot_session=v1\.[^;]+; Path=\/; Max-Age=604800; HttpOnly; SameSite=Strict$/);
     const cookie = setCookie.split(";")[0]!;
     const home = await go("/", { headers: { cookie } });
     expect(home.status).toBe(200);
@@ -166,6 +178,13 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     const out = await go("/api/session", { method: "POST", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: "intent=logout" });
     expect(out.status).toBe(303);
     expect(out.headers.get("set-cookie")).toMatch(/^orgroot_session=; .*Max-Age=0/);
+  });
+
+  it("shows the lock alert to the locked address only, with or without ?locked=1", async () => {
+    const from = (ip: string) => ({ "x-forwarded-for": ip });
+    for (let i = 0; i < 5; i++) await go("/api/session", { method: "POST", headers: { ...from("10.7.7.8"), "content-type": "application/x-www-form-urlencoded" }, body: "password=nope" });
+    expect(await (await go("/login", { headers: from("10.7.7.8") })).text()).toContain("ORG-AUTH-429");
+    expect(await (await go("/login?locked=1", { headers: from("10.7.7.9") })).text()).not.toContain("ORG-AUTH-429");
   });
 
   it("never logs the password or the secret", () => {

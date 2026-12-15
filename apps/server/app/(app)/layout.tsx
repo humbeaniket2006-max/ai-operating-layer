@@ -21,8 +21,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const db = CATALOG["ORG-DB-503"];
   return (
     <div className="shell">
-      {/* shortcut: status lists no integrations yet; provider cost (Phase 6) adds them */}
-      <Sidebar host={new URL(env().ORGROOT_PUBLIC_URL).host} version={pkg.version} status={{ attention: [] }} />
+      {/* shortcut: status covers the database only; provider cost (Phase 6) adds integrations */}
+      <Sidebar host={new URL(env().ORGROOT_PUBLIC_URL).host} version={pkg.version} status={{ attention: dbOk ? [] : [{ href: "/" }] }} />
       <main className="main">
         <div className="wrap">
           {!dbOk && (

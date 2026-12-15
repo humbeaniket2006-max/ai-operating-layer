@@ -18,6 +18,16 @@ describe("design kit is the source of truth", () => {
     expect(g).not.toContain("fonts.googleapis.com");
   });
 
+  it("public/fonts are the geist package's files unchanged, with their license", () => {
+    const geist = new URL("node_modules/geist/", server);
+    for (const [pub, src] of [
+      ["Geist-Variable.woff2", "dist/fonts/geist-sans/Geist-Variable.woff2"],
+      ["GeistMono-Variable.woff2", "dist/fonts/geist-mono/GeistMono-Variable.woff2"],
+      ["LICENSE.txt", "LICENSE.txt"],
+    ])
+      expect(readFileSync(new URL(`public/fonts/${pub}`, server)).equals(readFileSync(new URL(src!, geist))), pub).toBe(true);
+  });
+
   it("favicon and public images are the kit files unchanged", () => {
     expect(read(server, "app/icon.svg")).toBe(read(kit, "brand/favicon.svg"));
     const imgs = readdirSync(new URL("images/", kit)).sort();

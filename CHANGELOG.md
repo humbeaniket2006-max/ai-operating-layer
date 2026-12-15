@@ -37,6 +37,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with
     Postgres 16.
 
+### Fixed
+
+- Server: an expired session shows the "Session expired" notice. The cookie used to disappear
+  from the browser at the same moment, so the notice could never appear.
+- Server: pages and `/api/health` answer within about 3 seconds when the database stops
+  replying on an open connection, instead of hanging.
+- Server: the sidebar no longer says "All systems working" while the database is down.
+- Server: the sign-in lock alert follows the real lock, so it is gone once the lock ends.
+- Server: the configuration error page uses Geist instead of the browser's default font.
+
 ### Changed
 
 - The project is named Orgroot. The CLI package is `@orgroot/doctor` and the command is

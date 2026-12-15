@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Button } from "../../components/Button";
 import { Callout } from "../../components/Callout";
 import { Field } from "../../components/Field";
 import { RootGlyph } from "../../components/Sidebar";
 import { env } from "../../lib/env";
 import { CATALOG } from "../../lib/errors";
-import { LOCK_MS, MAX_FAILURES } from "../../lib/session";
+import { clientIp, LOCK_MS, loginLimiter, MAX_FAILURES } from "../../lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Orgroot · Sign in" };
 
-type Search = { error?: string; left?: string; locked?: string; expired?: string };
+type Search = { error?: string; left?: string; expired?: string };
 
 /** Attempts left from the query, accepted only as 1..MAX_FAILURES-1 (display only; the limit is enforced in /api/session). */
 function attemptsLeft(s: Search): number | undefined {
@@ -22,7 +23,9 @@ function attemptsLeft(s: Search): number | undefined {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
   const s = await searchParams;
   const host = new URL(env().ORGROOT_PUBLIC_URL).host;
-  const left = attemptsLeft(s);
+  // The real lock, not the ?locked=1 flag: a reload after 60 s must not still say "locked".
+  const { locked } = loginLimiter().check(clientIp(await headers()));
+  const left = locked ? undefined : attemptsLeft(s);
   const lockSeconds = LOCK_MS / 1000;
   return (
     <main style={{ minHeight: "100vh", display: "flex", flexWrap: "wrap" }}>
@@ -63,7 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               Sign in
             </Button>
           </form>
-          {s.locked === "1" && (
+          {locked && (
             <div style={{ marginTop: 20 }}>
               <Callout tone="danger">
                 <strong>Too many attempts.</strong> Sign-in is locked for {lockSeconds} seconds from this address. Code <span className="mono">ORG-AUTH-429</span>.

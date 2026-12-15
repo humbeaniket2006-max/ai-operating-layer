@@ -36,9 +36,15 @@ export function verifySession(value: string | undefined, secret: string, now = D
   return now - t >= SESSION_MS ? "expired" : "valid";
 }
 
+/**
+ * How long the browser keeps the cookie: longer than the session, which ends at 12 h by the signed issue
+ * time. With equal lifetimes the browser drops the cookie first and ORG-AUTH-440 could never be shown.
+ */
+const COOKIE_MS = 7 * 24 * 60 * 60 * 1000;
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** Cookie attributes: HttpOnly, SameSite=Strict, 12 h, Secure unless ORGROOT_PUBLIC_URL is a localhost URL. */
+/** Cookie attributes: HttpOnly, SameSite=Strict, Secure unless ORGROOT_PUBLIC_URL is a localhost URL. */
 export function sessionCookie(publicUrl: string) {
   return {
     name: SESSION_COOKIE,
@@ -46,7 +52,7 @@ export function sessionCookie(publicUrl: string) {
     sameSite: "strict",
     secure: !LOCAL_HOSTS.has(new URL(publicUrl).hostname),
     path: "/",
-    maxAge: SESSION_MS / 1000,
+    maxAge: COOKIE_MS / 1000,
   } as const;
 }
 

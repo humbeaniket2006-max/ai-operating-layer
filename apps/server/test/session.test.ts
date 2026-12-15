@@ -43,10 +43,16 @@ describe("session cookie", () => {
     expect(s.verifySession("", SECRET, T0)).toBe("missing");
   });
 
-  it("cookie is HttpOnly, SameSite=Strict, 12 h, and Secure unless the public URL is localhost", () => {
-    expect(s.sessionCookie("https://orgroot.example.internal")).toEqual({ name: "orgroot_session", httpOnly: true, sameSite: "strict", secure: true, path: "/", maxAge: 43_200 });
+  it("cookie is HttpOnly, SameSite=Strict, and Secure unless the public URL is localhost", () => {
+    expect(s.sessionCookie("https://orgroot.example.internal")).toEqual({ name: "orgroot_session", httpOnly: true, sameSite: "strict", secure: true, path: "/", maxAge: 604_800 });
     for (const u of ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"]) expect(s.sessionCookie(u).secure, u).toBe(false);
     expect(s.sessionCookie("http://orgroot.lan").secure).toBe(true);
+  });
+});
+
+describe("session cookie lifetime", () => {
+  it("outlives the 12 h session, so the browser still sends an expired session and ORG-AUTH-440 can be shown", () => {
+    expect(s.sessionCookie("http://localhost:3000").maxAge * 1000).toBeGreaterThan(s.SESSION_MS);
   });
 });
 

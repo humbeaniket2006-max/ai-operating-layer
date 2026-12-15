@@ -13,7 +13,8 @@ const db = vi.hoisted(() => ({ ok: true }));
 const cookie = vi.hoisted(() => ({ value: "" }));
 vi.mock("../lib/env", () => ({ env: () => ENV }));
 vi.mock("../lib/db", () => ({ ping: async () => db.ok }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: cookie.value }) }) }));
+const ip = vi.hoisted(() => ({ value: "10.5.0.1" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: cookie.value }) }), headers: async () => new Headers({ "x-forwarded-for": ip.value }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
   usePathname: () => "/",
@@ -31,9 +32,15 @@ const { StatusDot } = await import("../components/StatusDot");
 const { StatTile } = await import("../components/StatTile");
 const { PanelError } = await import("../components/EmptyState");
 const { Toast } = await import("../components/Toast");
-const { signSession } = await import("../lib/session");
+const { loginLimiter, LOCK_MS, MAX_FAILURES, signSession } = await import("../lib/session");
 
 const login = async (q: Record<string, string>) => html(await LoginPage({ searchParams: Promise.resolve(q) }));
+/** The login page as seen from an address that just used up its attempts. */
+const lockedLogin = (q: Record<string, string> = {}) => {
+  ip.value = "10.5.0.99";
+  for (let i = 0; i < MAX_FAILURES; i++) loginLimiter().fail(ip.value);
+  return login(q).finally(() => (ip.value = "10.5.0.1"));
+};
 const app = async () => {
   cookie.value = signSession(ENV.ORGROOT_SECRET);
   return html(await AppLayout({ children: <p>page</p> }));
@@ -54,7 +61,7 @@ const RENDER: Record<Placement, (code: keyof typeof CATALOG) => Promise<string> 
   tile: (code) => html(<StatTile label="OpenAI" value="$0" tone="stale" note={<>Stale · {CATALOG[code].title} <span className="mono">{code}</span></>} />),
   row: (code) => html(<StatusDot state="failed">{CATALOG[code].title} · <span className="mono">{code}</span></StatusDot>),
   inline: () => login({ error: "1", left: "3" }),
-  "login-alert": () => login({ locked: "1" }),
+  "login-alert": () => lockedLogin({ locked: "1" }),
   "login-notice": () => login({ expired: "1" }),
   panel: () => html(<PanelError requestId="req_7f3a91" />),
 };
@@ -103,10 +110,23 @@ describe("login page (design/screens/login.html)", () => {
   });
 
   it("ORG-AUTH-429 lock alert and ORG-AUTH-440 expiry notice", async () => {
-    const locked = await login({ locked: "1" });
+    const locked = await lockedLogin({ locked: "1" });
     expect(locked).toContain('<div class="callout danger" role="alert"><strong>Too many attempts.</strong> Sign-in is locked for 60 seconds from this address. Code <span class="mono">ORG-AUTH-429</span>.</div>');
     const expired = await login({ expired: "1" });
     expect(expired).toContain('<div class="callout warn" role="status"><strong>Session expired.</strong> Sign in again. Sessions last 12 hours. Code <span class="mono">ORG-AUTH-440</span>.</div>');
+  });
+});
+
+describe("lock alert follows the real lock, not the URL", () => {
+  it("shows on a plain visit while locked; ?locked=1 alone shows nothing, e.g. on reload after 60 s", async () => {
+    expect(await lockedLogin()).toContain("ORG-AUTH-429");
+    expect(await login({ locked: "1" })).not.toContain("ORG-AUTH-429");
+    vi.useFakeTimers({ now: Date.now() + LOCK_MS + 1, toFake: ["Date"] });
+    ip.value = "10.5.0.99";
+    const after = await login({ locked: "1" });
+    vi.useRealTimers();
+    ip.value = "10.5.0.1";
+    expect(after).not.toContain("ORG-AUTH-429");
   });
 });
 
@@ -125,6 +145,9 @@ describe("app layout", () => {
     expect(out).toContain("<strong>Database connection lost.</strong>");
     expect(out).toContain("Nothing new is being saved. Retrying every 10 seconds.");
     expect(out).toContain(">Retry now</button>");
+    // The sidebar must not claim everything works under that banner.
+    expect(out).toContain("1 integration needs attention");
+    expect(out).not.toContain("All systems working");
   });
 
   it("redirects to /login without a valid session (defense behind proxy.ts)", async () => {

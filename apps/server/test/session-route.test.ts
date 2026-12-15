@@ -19,12 +19,12 @@ const pw = (p: string) => `password=${encodeURIComponent(p)}`;
 const text = async (r: Response) => [...r.headers.entries()].join("\n") + (await r.text());
 
 describe("POST /api/session", () => {
-  it("signs in with the admin password: 303 to / with a signed HttpOnly, SameSite=Strict, Secure, 12 h cookie", async () => {
+  it("signs in with the admin password: 303 to / with a signed HttpOnly, SameSite=Strict, Secure cookie", async () => {
     const r = await post(pw(ENV.ORGROOT_ADMIN_PASSWORD));
     expect(r.status).toBe(303);
     expect(r.headers.get("location")).toBe("/");
     const cookie = r.headers.get("set-cookie")!;
-    expect(cookie).toMatch(/^orgroot_session=v1\.[^;]+; Path=\/; Max-Age=43200; HttpOnly; SameSite=Strict; Secure$/);
+    expect(cookie).toMatch(/^orgroot_session=v1\.[^;]+; Path=\/; Max-Age=604800; HttpOnly; SameSite=Strict; Secure$/);
     expect(verifySession(cookie.split(";")[0]!.split("=")[1], ENV.ORGROOT_SECRET)).toBe("valid");
     expect(await text(r)).not.toContain("VALUE");
   });

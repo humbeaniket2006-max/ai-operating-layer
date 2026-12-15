@@ -13,13 +13,23 @@ export function sql(): Sql {
   return client;
 }
 
-/** True when the database answers a trivial query. */
-export async function ping(db: Sql = sql()): Promise<boolean> {
+const PING_MS = 3000;
+
+/**
+ * True when the database answers a trivial query in time. connect_timeout only covers new connections:
+ * on an open one, a frozen or unreachable host would otherwise hang every page instead of showing ORG-DB-503.
+ */
+export async function ping(db: Sql = sql(), timeoutMs = PING_MS): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
   try {
-    await db`select 1`;
-    return true;
+    return await Promise.race([db`select 1`.then(() => true), timeout]);
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

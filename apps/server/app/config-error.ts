@@ -6,8 +6,12 @@ import tokens from "../styles/tokens.css?raw";
 // not allow react-dom/server in the proxy bundle, so this is a string template: markup follows
 // design/screens/config-error.html, and every dynamic value goes through esc().
 // The document carries its own CSS (tokens.css and globals.css inlined; the @import is dropped because
-// tokens.css comes first). Fonts fall back to the system stack: Geist is served from hashed /_next paths.
-const CSS = `${tokens}\n${globals.replace(/^@import "\.\/tokens\.css";\s*$/m, "")}`;
+// tokens.css comes first). The app's next/font variables do not exist here, so they are defined from
+// public/fonts (copies of the geist package's files, since its /_next paths are hashed at build time).
+const FONTS = `@font-face { font-family: "Geist"; src: url("/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --font-geist-sans: "Geist"; --font-geist-mono: "Geist Mono"; }`;
+const CSS = `${FONTS}\n${tokens}\n${globals.replace(/^@import "\.\/tokens\.css";\s*$/m, "")}`;
 
 /** Escape text for HTML element and attribute content. */
 export function esc(s: string): string {
