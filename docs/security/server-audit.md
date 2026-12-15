@@ -140,13 +140,10 @@ this is marked in `lib/session.ts` and in the [self-hosting guide](../self-hosti
 | Dependencies | `pnpm audit`, 2026-12-15 | No known vulnerabilities, so no high or critical ones to list |
 | Caddy and https | Caddy 2.11 with a local certificate, sign-in, limit and upload through it | Works |
 | `npm install -g corepack` | In a `node:26-slim` container | Works |
+| GitHub Actions | Build, lint and all tests on Linux with Node 22 and 24, at `bf8f106` | Passes. The first run (`bcdc253`) failed: Doctor's tests assumed macOS paths. |
 
 **Not checked**
 
-- A green GitHub Actions run. The first run (`bcdc253`) failed in Doctor's tests, which assumed
-  macOS paths, so the server tests never started. With the tests fixed, build, lint and all tests
-  pass locally on macOS and in a Linux container with Node 22 and Postgres 16. Node 24 on Linux
-  was not run locally.
 - A certificate from a public authority, and proxies other than Caddy.
 - arm64 and Windows.
 - The real Anthropic and OpenAI APIs. Tests use recorded fixtures.
