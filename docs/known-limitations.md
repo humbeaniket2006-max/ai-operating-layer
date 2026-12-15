@@ -4,7 +4,6 @@
 |---|---|---|
 | Docker | Tested on amd64 (Intel, OrbStack) only. arm64, which includes Apple silicon, is untested. | On arm64, check `docker compose ps` after the first start, or [run from source](self-hosting.md#run-from-source). |
 | Sign-in limit | Failed attempts are counted in memory. A restart clears them, and several server processes don't share them. | Run one server process. |
-| `X-Forwarded-For` | The sign-in limit trusts the last address in this header. A client that reaches the server directly can forge it, and then only the limit of 50 wrong passwords per minute for the whole server applies. | Put a reverse proxy in front and block direct access. To be reviewed before the first release. |
 | Teams | Teams can't be renamed or deleted, and there is one level of teams. | |
 | One administrator | There is one shared password, with no user accounts or roles. | |
 | AI cost: period | Cost runs through yesterday (UTC). Today is never included, and a provider may still correct recent days. | |

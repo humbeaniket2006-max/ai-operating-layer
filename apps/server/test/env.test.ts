@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { configErrorHtml } from "../app/config-error";
 import { connectionProblem, describeProblems, ENV_VARS, parseEnv, resetStartupForTests, runStartupChecks, startupProblems } from "../lib/env";
 
 const valid = {
@@ -63,6 +64,45 @@ describe("parseEnv", () => {
     const lines = readFileSync(new URL("../../../.env.example", import.meta.url), "utf8").split("\n").filter((l) => /^[A-Z_]+=/.test(l));
     expect(lines.filter((l) => l.includes("#"))).toEqual([]);
     expect(lines).toEqual(expect.arrayContaining(["ORGROOT_SECRET=", "ORGROOT_ADMIN_PASSWORD="]));
+  });
+});
+
+describe("example values", () => {
+  const problemFor = (over: Record<string, string>) => {
+    const r = parseEnv({ ...valid, ...over });
+    return r.ok ? [] : r.problems.map((p) => [p.subject, p.code, p.problem]);
+  };
+  it.each(["change-me", "change-me-change-me-change-me-change-me", "CHANGEME", ENV_VARS.ORGROOT_SECRET.example])("refuses ORGROOT_SECRET=%s", (v) => {
+    expect(problemFor({ ORGROOT_SECRET: v })).toEqual([["ORGROOT_SECRET", "ORG-CFG-002", "Still the example value"]]);
+  });
+  it.each(["change-me", "change-me-please", "Change_Me_12345", ENV_VARS.ORGROOT_ADMIN_PASSWORD.example])("refuses ORGROOT_ADMIN_PASSWORD=%s", (v) => {
+    expect(problemFor({ ORGROOT_ADMIN_PASSWORD: v })).toEqual([["ORGROOT_ADMIN_PASSWORD", "ORG-CFG-002", "Still the example value"]]);
+  });
+  it.each([ENV_VARS.DATABASE_URL.example, "postgres://u:change%2Dme@h/d", "postgresql://u:changeme@h/d"])("refuses the database password in %s, also as part of the error page", (v) => {
+    expect(problemFor({ DATABASE_URL: v })).toEqual([["DATABASE_URL", "ORG-CFG-002", "Password is still the example value"]]);
+    const r = parseEnv({ ...valid, DATABASE_URL: v });
+    const html = r.ok ? "" : configErrorHtml(r.problems);
+    expect(html).toContain('<td class="mono">DATABASE_URL</td>');
+    expect(html).toContain("POSTGRES_PASSWORD");
+  });
+  it("accepts own values that only contain the words, and a URL without a password", () => {
+    expect(problemFor({ ORGROOT_ADMIN_PASSWORD: "never-change-me-42", DATABASE_URL: "postgres://u@h/d" })).toEqual([]);
+  });
+  it("refuses .env.example itself: each secret in it is named", () => {
+    const file = Object.fromEntries([...readFileSync(new URL("../../../.env.example", import.meta.url), "utf8").matchAll(/^([A-Z_]+)=(.*)$/gm)].map((m) => [m[1], m[2]]));
+    const r = parseEnv(file);
+    expect(r.ok ? [] : r.problems.map((p) => p.subject).sort()).toEqual(["DATABASE_URL", "ORGROOT_ADMIN_PASSWORD", "ORGROOT_SECRET"]);
+  });
+});
+
+describe("ORGROOT_TRUST_PROXY", () => {
+  it("is off unless it is exactly true", () => {
+    for (const [v, want] of [[undefined, false], ["", false], ["false", false], ["true", true]] as const) {
+      const r = parseEnv({ ...valid, ORGROOT_TRUST_PROXY: v });
+      expect(r.ok && r.env.ORGROOT_TRUST_PROXY, String(v)).toBe(want);
+    }
+    const bad = parseEnv({ ...valid, ORGROOT_TRUST_PROXY: "yes" });
+    expect(!bad.ok && bad.problems.map((p) => [p.subject, p.problem])).toEqual([["ORGROOT_TRUST_PROXY", "Not true or false"]]);
   });
 });
 

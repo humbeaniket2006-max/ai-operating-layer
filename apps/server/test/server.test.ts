@@ -73,6 +73,7 @@ describe("built server in configuration-error mode, bound to 127.0.0.1", () => {
     expect(html).toContain('<td class="mono">ORGROOT_SECRET</td>');
     expect(html).toContain('src="/images/glass-padlock.png" alt="" width="96" height="96"');
     expect(html).toContain("--accent: #E8743B;"); // tokens inlined
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
     expect(html).not.toContain("VALUE");
   });
 
@@ -137,6 +138,7 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
       ORGROOT_PUBLIC_URL: `http://localhost:${port}`,
       DATABASE_URL: database.url,
       ORGROOT_SECRET: SECRET,
+      ORGROOT_TRUST_PROXY: "true",
       ORGROOT_ADMIN_PASSWORD: PASSWORD,
     };
     child = spawn(process.execPath, ["server.js"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -268,6 +270,14 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     }
   }, 30_000);
 
+  it("with ORGROOT_TRUST_PROXY, counts by the last address, which the proxy added; earlier ones can't be used to get around it", async () => {
+    const wrong = (xff: string) => go("/api/session", { method: "POST", headers: { "x-forwarded-for": xff, "content-type": "application/x-www-form-urlencoded" }, body: "password=nope" });
+    const to: (string | null)[] = [];
+    for (let i = 0; i < 5; i++) to.push((await wrong(`6.6.6.${i}, 10.7.7.10`)).headers.get("location"));
+    expect(to).toEqual([4, 3, 2, 1].map((n) => `/login?error=1&left=${n}`).concat("/login?locked=1"));
+    expect((await wrong("10.7.7.11")).headers.get("location")).toBe("/login?error=1&left=4");
+  });
+
   it("shows the lock alert to the locked address only, with or without ?locked=1", async () => {
     const from = (ip: string) => ({ "x-forwarded-for": ip });
     for (let i = 0; i < 5; i++) await go("/api/session", { method: "POST", headers: { ...from("10.7.7.8"), "content-type": "application/x-www-form-urlencoded" }, body: "password=nope" });
@@ -398,5 +408,42 @@ describe.skipIf(!dbUrl)("built server with provider keys: dashboard, findings, m
     for (const x of [...seen, log]) expect(x).not.toMatch(/VALUE|9f2c|77aa|FAKE|PERSON|person@|BODY-TEXT|sk-F|ghp_F/);
     expect(log).toContain("ORG-COST-429 OpenAI cost sync failed; next attempt in 20 min");
     expect(log).not.toContain("unexpected request");
+  });
+
+  it("sends the security headers on pages, API answers and static files", async () => {
+    for (const path of ["/login", "/machines", "/api/health", "/api/v1/scans", "/images/glass-key.png"]) {
+      const r = await fetch(base + path, { redirect: "manual" });
+      await r.body?.cancel();
+      expect(r.headers.get("content-security-policy"), path).toContain("frame-ancestors 'none'");
+      expect([r.headers.get("x-frame-options"), r.headers.get("x-content-type-options"), r.headers.get("referrer-policy")], path).toEqual(["DENY", "nosniff", "same-origin"]);
+    }
+  });
+
+  it("has no image resizer open to everyone", async () => {
+    const r = await fetch(`${base}/_next/image?url=%2Fimages%2Fstill-life.jpg&w=3840&q=75`);
+    await r.body?.cancel();
+    expect(r.status).toBe(404);
+  });
+
+  it("keeps at most 512 KB of a body in memory before the token check, and still answers 413 for a large report", async () => {
+    const body = "x".repeat(2_000_000);
+    const anonymous = await fetch(`${base}/api/v1/scans`, { method: "POST", body });
+    expect(anonymous.status).toBe(401);
+    await anonymous.body?.cancel();
+    expect(log).toContain("Request body exceeded 512KB for /api/v1/scans");
+    const { token } = JSON.parse((await send("/api/machines", "POST", { name: "large-report", teamId: null })).raw) as { token: string };
+    const large = await fetch(`${base}/api/v1/scans`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body });
+    expect(large.status).toBe(413);
+    expect(await large.json()).toMatchObject({ code: "ORG-INGEST-413" });
+  });
+
+  // Last: it locks sign-in for this server.
+  it("without ORGROOT_TRUST_PROXY, ignores X-Forwarded-For: a new address in each request doesn't help", async () => {
+    const to: (string | null)[] = [];
+    for (let i = 0; i < 6; i++) {
+      const r = await fetch(`${base}/api/session`, { method: "POST", redirect: "manual", headers: { "x-forwarded-for": `10.9.9.${i}`, "content-type": "application/x-www-form-urlencoded" }, body: "password=nope" });
+      to.push(r.headers.get("location"));
+    }
+    expect(to).toEqual([4, 3, 2, 1].map((n) => `/login?error=1&left=${n}`).concat("/login?locked=1", "/login?locked=1"));
   });
 });

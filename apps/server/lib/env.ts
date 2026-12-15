@@ -59,6 +59,13 @@ export const ENV_VARS = {
     fix: "Set 0 to keep scans forever, or a whole number of days from 7 to 3650",
     example: "90",
   },
+  ORGROOT_TRUST_PROXY: {
+    required: false,
+    purpose: "true when a reverse proxy in front of the server sets X-Forwarded-For; the sign-in limit then counts by that address (default false)",
+    rule: "Not true or false",
+    fix: "Set true behind a reverse proxy, or false",
+    example: "true",
+  },
 } as const;
 
 export type EnvName = keyof typeof ENV_VARS;
@@ -66,18 +73,34 @@ export type EnvName = keyof typeof ENV_VARS;
 // Empty values (KEY= in .env) count as unset. So does a bare comment: Docker Compose reads "KEY=  # text" as
 // the value "# text", and a comment from .env.example must never become the secret or the password.
 const blank = (v: unknown) => (typeof v === "string" && /^\s*(?:#\s.*)?$/.test(v) ? undefined : v);
+/** The password in a connection string; undefined when there is none or the URL can't be read. */
+function urlPassword(url: string): string | undefined {
+  try {
+    return decodeURIComponent(new URL(url).password);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Still a value from .env.example or the docs. Those are public, so the server must not run with them. */
+function isExample(name: "DATABASE_URL" | "ORGROOT_SECRET" | "ORGROOT_ADMIN_PASSWORD", value: string): boolean {
+  const secret = name === "DATABASE_URL" ? urlPassword(value) : value.trim();
+  return secret !== undefined && (secret === ENV_VARS[name].example || /^change[-_ ]?me(?![a-z])/i.test(secret));
+}
+
 const optional = z.preprocess(blank, z.string().trim().optional());
 
 const schema = z.object({
   ORGROOT_PUBLIC_URL: z.preprocess(blank, z.url({ protocol: /^https?$/ })),
-  DATABASE_URL: z.preprocess(blank, z.string().regex(/^postgres(?:ql)?:\/\//)),
-  ORGROOT_SECRET: z.preprocess(blank, z.string().min(32)),
-  ORGROOT_ADMIN_PASSWORD: z.preprocess(blank, z.string().min(12)),
+  DATABASE_URL: z.preprocess(blank, z.string().regex(/^postgres(?:ql)?:\/\//).refine((v) => !isExample("DATABASE_URL", v))),
+  ORGROOT_SECRET: z.preprocess(blank, z.string().min(32).refine((v) => !isExample("ORGROOT_SECRET", v))),
+  ORGROOT_ADMIN_PASSWORD: z.preprocess(blank, z.string().min(12).refine((v) => !isExample("ORGROOT_ADMIN_PASSWORD", v))),
   ANTHROPIC_ADMIN_KEY: optional,
   OPENAI_ADMIN_KEY: optional,
   ORGROOT_COST_SYNC_HOURS: z.preprocess(blank, z.coerce.number().int().min(1).max(168).default(6)),
   // At least 7 days, the time after which a machine counts as not seen: shorter would delete scans still in use.
   ORGROOT_SCAN_RETENTION_DAYS: z.preprocess(blank, z.coerce.number().int().refine((n) => n === 0 || (n >= 7 && n <= 3650)).default(90)),
+  ORGROOT_TRUST_PROXY: z.preprocess(blank, z.enum(["true", "false"]).default("false").transform((v) => v === "true")),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -100,6 +123,10 @@ export function parseEnv(src: Record<string, string | undefined>): { ok: true; e
     ok: false,
     problems: names.map((n) => {
       const missing = blank(src[n]) === undefined;
+      if (!missing && (n === "DATABASE_URL" || n === "ORGROOT_SECRET" || n === "ORGROOT_ADMIN_PASSWORD") && isExample(n, src[n]!)) {
+        const db = n === "DATABASE_URL";
+        return { code: "ORG-CFG-002", subject: n, problem: db ? "Password is still the example value" : "Still the example value", fix: db ? "Set your own database password, the same one in DATABASE_URL and POSTGRES_PASSWORD" : ENV_VARS[n].fix };
+      }
       return { code: missing ? "ORG-CFG-001" : "ORG-CFG-002", subject: n, problem: missing ? "Missing" : ENV_VARS[n].rule, fix: ENV_VARS[n].fix };
     }),
   };

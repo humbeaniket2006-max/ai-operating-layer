@@ -1,1 +1,1 @@
-Documentation for AI Operating Layer; security audit reports live in docs/security/.
+Documentation for Orgroot; security audit reports live in docs/security/.

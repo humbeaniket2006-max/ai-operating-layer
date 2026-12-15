@@ -3,8 +3,6 @@
 You need PostgreSQL 13 or newer with the `ltree` extension available, and a database role that owns the
 database. No superuser is needed. The server creates and updates its tables when it starts.
 
-Commands marked **untested** have not been run by the project yet. All others have.
-
 ## Configure
 
 ```bash
@@ -31,8 +29,11 @@ In `.env`, keep comments on their own line: Compose reads `KEY=  # text` as the 
 `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in `.env` must match the user, password and database
 in `DATABASE_URL`. Use only letters and digits in the database password, or percent-encode it in the URL.
 
-`docker-compose.yml` publishes port 3000 on all network interfaces. Behind a reverse proxy on the same
-host, change the port line to `127.0.0.1:3000:3000`.
+Choose the database password before the first start. Postgres stores it when it creates the volume, so a later
+change in `.env` alone doesn't change it.
+
+`docker-compose.yml` publishes port 3000 on `127.0.0.1` only. Other machines reach the server through the
+[reverse proxy](#tls-and-a-reverse-proxy).
 
 ## Run from source
 
@@ -78,7 +79,8 @@ times per hour. A machine without an upload for 7 days no longer counts in the d
 Doctor uploads only over `https://`, except to localhost, and the session cookie is marked Secure. So put a
 proxy with a certificate in front and set `ORGROOT_PUBLIC_URL` to its `https://` address.
 
-A Caddy configuration (**untested**):
+A Caddy configuration. It was tested with Caddy 2.11 in a container and a certificate from Caddy's own
+authority (`tls internal`), not with a public one:
 
 ```
 orgroot.example.internal {
@@ -86,9 +88,21 @@ orgroot.example.internal {
 }
 ```
 
-The proxy must add the client's address to `X-Forwarded-For`, or replace the header. The sign-in limit uses
-the last address in it. Don't let clients reach port 3000 directly, because they could then forge that
-header. See [known limitations](known-limitations.md).
+Then set `ORGROOT_TRUST_PROXY=true` in `.env`. The sign-in limit counts by the last address in
+`X-Forwarded-For`, which must be the one your proxy added. Caddy does this by default.
+
+| `ORGROOT_TRUST_PROXY` | Sign-in limit counts by | Use when |
+|---|---|---|
+| `false` (default) | The address of the connection. `X-Forwarded-For` is ignored. | Nothing is in front of the server |
+| `true` | The last address in `X-Forwarded-For` | A proxy is in front, and clients can't reach port 3000 around it |
+
+With `false` behind a proxy or in Docker, all visitors can share one address, so five wrong passwords lock
+sign-in for everyone for 60 seconds.
+
+If the certificate comes from your own authority, set `NODE_EXTRA_CA_CERTS` to its root certificate on each
+machine that runs Doctor. Otherwise the upload is refused.
+
+Run one server process. The sign-in limit is kept in memory, so several processes wouldn't share it.
 
 ## Backups
 

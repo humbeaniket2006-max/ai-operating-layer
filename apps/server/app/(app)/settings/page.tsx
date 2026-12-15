@@ -23,6 +23,7 @@ export default async function SettingsPage() {
   const values = [
     { name: "ORGROOT_SCAN_RETENTION_DAYS", value: days === 0 ? "0 · keep forever" : `${days} days` },
     { name: "ORGROOT_COST_SYNC_HOURS", value: `${e.ORGROOT_COST_SYNC_HOURS} ${e.ORGROOT_COST_SYNC_HOURS === 1 ? "hour" : "hours"}` },
+    { name: "ORGROOT_TRUST_PROXY", value: String(e.ORGROOT_TRUST_PROXY) },
     // Whether a key is set, never the key or any part of it.
     ...Object.values(PROVIDERS).map((p) => ({ name: p.keyName, value: e[p.keyName] ? <Badge kind="ok">SET</Badge> : <Badge kind="off">NOT SET</Badge> })),
   ];

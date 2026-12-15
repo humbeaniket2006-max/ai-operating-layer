@@ -61,6 +61,17 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Docs: README, self-hosting, configuration, errors, security model, architecture and known
   limitations. A test checks them against the code: variables, error codes, checks and links.
 
+### Security
+
+- Audit of the server and the upload path in `docs/security/server-audit.md`.
+- `ORGROOT_TRUST_PROXY`: `X-Forwarded-For` is ignored unless this is `true`. Before, anyone could forge it to get
+  around the sign-in limit. Set it when a reverse proxy is in front of the server.
+- The server refuses to start while the secret, the admin password or the database password is an example value.
+- A `.env` file in a subfolder is no longer copied into the Docker image.
+- At most 512 KB of a request is kept in memory before the token or session check (was 10 MB).
+- Docker Compose publishes the server on `127.0.0.1` only, with a read-only file system and no capabilities.
+- Security headers on every answer, and no public image resizer.
+
 ### Fixed
 
 - Server: with Docker Compose, a secret or password left empty in `.env` took the comment next to it in

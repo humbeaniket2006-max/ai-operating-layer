@@ -52,7 +52,7 @@ Orgroot reads the MCP configs behind Claude Code, Claude Desktop, Cursor, Codex,
 
 ## Quick start
 
-Requires Node 22 or newer. Node 25 and later don't include corepack: run `npm install -g corepack` first (untested).
+Requires Node 22 or newer. Node 25 and later don't include corepack: run `npm install -g corepack` first.
 
 ```bash
 git clone https://github.com/humbeaniket2006-max/ai-operating-layer.git
@@ -114,10 +114,10 @@ Orgroot Server runs on your infrastructure. Keys live only in your `.env`; the d
 
 ```bash
 cp .env.example .env     # fill in the 4 required values and the Postgres password
-docker compose up -d     # Postgres 16 + Orgroot Server on :3000
+docker compose up -d     # Postgres 16 + Orgroot Server on 127.0.0.1:3000
 ```
 
-Then open your URL, sign in with the admin password from `.env`, create a machine token on the Machines page, and on each machine run this in a clone built as in [Quick start](#quick-start):
+The server listens on this host only, so put a [reverse proxy with TLS](docs/self-hosting.md#tls-and-a-reverse-proxy) in front of it. Then open your URL, sign in with the admin password from `.env`, create a machine token on the Machines page, and on each machine run this in a clone built as in [Quick start](#quick-start):
 
 ```bash
 export ORGROOT_TOKEN=orgr_mt_...

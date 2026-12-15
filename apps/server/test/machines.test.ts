@@ -231,6 +231,15 @@ describe.skipIf(!url)("machines and ingest on Postgres (needs ORGROOT_TEST_DATAB
     expect(await count()).toBe(0);
   });
 
+  it("a token writes only to its own machine, whatever the request says", async () => {
+    const a = await made("a");
+    const b = await made("b");
+    expect((await upload(a.token)).status).toBe(201);
+    expect((await upload(a.token, JSON.stringify({ ...report(), machine_id: b.id }))).status).toBe(400);
+    expect([...(await db`select machine_id from scans`)]).toEqual([{ machine_id: a.id }]);
+    expect((await listMachines()).find((m) => m.name === "b")).toMatchObject({ last_scan_at: null, last_rejected_code: null });
+  });
+
   it("a new token for a revoked machine keeps its scans; the old token stays dead", async () => {
     const old = await made();
     await upload(old.token);

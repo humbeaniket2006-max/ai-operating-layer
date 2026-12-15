@@ -60,7 +60,7 @@ export function sessionCookie(publicUrl: string) {
 export const MAX_FAILURES = 5; // per address per minute
 export const WINDOW_MS = 60_000;
 export const LOCK_MS = 60_000;
-/** Instance-wide backstop: X-Forwarded-For can be forged when no reverse proxy sets it. */
+/** Instance-wide backstop against guessing from many addresses. */
 export const MAX_FAILURES_ALL = 50;
 
 export type Attempt = { locked: false; left: number } | { locked: true; until: number };
@@ -118,9 +118,8 @@ export function loginLimiter(): LoginLimiter {
 }
 
 /**
- * The client address for rate limiting: the last X-Forwarded-For entry, which is the one the nearest
- * proxy appended (Next.js adds the socket address when the header is absent). Behind a reverse proxy
- * that appends the client address, this is the client.
+ * The client address for rate limiting: the last X-Forwarded-For entry. With ORGROOT_TRUST_PROXY that is
+ * the one the proxy appended; without it, client-address.ts has put the connection's own address there.
  */
 export function clientIp(headers: Headers): string {
   const xff = headers.get("x-forwarded-for");

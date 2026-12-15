@@ -1,7 +1,7 @@
 # Security model
 
 This page covers Orgroot Server and the upload path. Doctor itself is covered by the
-[static audit](security/doctor-static-audit.md). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+[static audit](security/doctor-static-audit.md), and the server by its [own audit](security/server-audit.md). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## What is stored, and where
 
@@ -42,7 +42,8 @@ A session ends after 12 hours. Changes from other sites are refused by their Ori
 cookie from that browser; a copied cookie stays valid until its 12 hours are over or `ORGROOT_SECRET` changes.
 
 **Guessing the password.** Five wrong attempts in a minute lock an address for 60 seconds, and 50 lock
-sign-in for everyone for 60 seconds. This depends on `X-Forwarded-For`; see [known limitations](known-limitations.md).
+sign-in for everyone for 60 seconds. `X-Forwarded-For` counts only with
+`ORGROOT_TRUST_PROXY=true`; see [TLS and a reverse proxy](self-hosting.md#tls-and-a-reverse-proxy).
 
 **Server-side request forgery.** The server makes outbound requests only to `api.anthropic.com` and
 `api.openai.com`. The hosts are fixed in the code, redirects are refused, and no address comes from a user, a
@@ -60,4 +61,4 @@ SQL or a provider's response text.
 - Someone who controls a machine that Doctor runs on. They can change that machine's results.
 - Traffic without TLS. Use a [reverse proxy](self-hosting.md#tls-and-a-reverse-proxy).
 
-A review of the server's code against this model is planned and not done yet.
+The [server audit](security/server-audit.md) lists what was checked, what wasn't, and what stays open.

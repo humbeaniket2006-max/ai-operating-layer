@@ -7,7 +7,7 @@ import { CATALOG } from "../lib/errors";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (p: string) => readFileSync(join(root, p), "utf8");
-const DOCS = ["README.md", "SECURITY.md", "CONTRIBUTING.md", "apps/server/README.md", "scripts/screenshots.md", ...readdirSync(join(root, "docs")).filter((f) => f.endsWith(".md")).map((f) => `docs/${f}`)];
+const DOCS = ["README.md", "SECURITY.md", "CONTRIBUTING.md", "apps/server/README.md", "scripts/screenshots.md", "docs/security/server-audit.md", ...readdirSync(join(root, "docs")).filter((f) => f.endsWith(".md")).map((f) => `docs/${f}`)];
 
 /** The configuration table, as docs/configuration.md must have it. */
 const configTable = () =>

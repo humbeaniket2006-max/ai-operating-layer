@@ -19,11 +19,12 @@ RUN pnpm --filter @orgroot/server... build
 FROM node:22.24.0-slim AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
+# Owned by root, so the server, which runs as node, can't change its own code.
 # Standalone output keeps the monorepo layout: the server lives in apps/server.
-COPY --from=build --chown=node:node /repo/apps/server/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/server/.next/static ./apps/server/.next/static
-COPY --from=build --chown=node:node /repo/apps/server/public ./apps/server/public
-COPY --from=build --chown=node:node /repo/apps/server/db ./apps/server/db
+COPY --from=build /repo/apps/server/.next/standalone ./
+COPY --from=build /repo/apps/server/.next/static ./apps/server/.next/static
+COPY --from=build /repo/apps/server/public ./apps/server/public
+COPY --from=build /repo/apps/server/db ./apps/server/db
 WORKDIR /app/apps/server
 USER node
 EXPOSE 3000
