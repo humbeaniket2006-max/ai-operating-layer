@@ -65,7 +65,7 @@ describe("cli end to end", () => {
     const r = JSON.parse(out);
     const urlHits = r.findings.filter((f: { checkId: string; message: string }) => f.checkId === "plaintext-secret" && f.message.includes("url"));
     expect(urlHits.map((f: { message: string }) => f.message)).toEqual(
-      expect.arrayContaining([expect.stringContaining("url password (FAKE****)"), expect.stringContaining("url parameter token (FAKE****)")]),
+      expect.arrayContaining([expect.stringContaining("url password (secret, FAKE****)"), expect.stringContaining("url parameter token (secret, FAKE****)")]),
     );
     expect(out).not.toContain("mcp.example.com/sse?token"); // the URL itself is never printed
   });

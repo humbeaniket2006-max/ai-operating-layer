@@ -74,7 +74,7 @@ What the local report holds that could identify a person, and what `--upload` se
 | `COPILOT_HOME`, `APPDATA` values | paths, when they are outside the home folder | `$COPILOT_HOME`, `%APPDATA%` |
 | User name | server names, package names, paths outside the home folder | `<user>` |
 | Host name | the URL host in `insecure-remote` messages, server names | `<host>` |
-| First 4 characters of each masked secret | `plaintext-secret` messages | `****` |
+| First 4 characters of each masked secret | `plaintext-secret` messages | The type only, such as `GitHub token ****` |
 
 Still sent by design: environment variable names (not values), server and package names, hosts of
 remote servers that use plain http, and project paths outside a home folder. User and host names under

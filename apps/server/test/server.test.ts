@@ -234,7 +234,7 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
       const html = (await (await go("/machines", { headers: { cookie } })).text()).replaceAll("<!-- -->", "");
       expect(html).toContain("cli-laptop");
       expect(html).toContain(`Grade ${local.scores.headline} · ${local.findings.length} findings`);
-      const [row] = await database.db<{ report: { findings: { sourceFile: string }[]; servers: { sourceFile: string }[]; files: { path: string }[] } }[]>`select report from scans where machine_id = ${id}`;
+      const [row] = await database.db<{ report: { findings: { checkId: string; message: string; sourceFile: string }[]; servers: { sourceFile: string }[]; files: { path: string }[] } }[]>`select report from scans where machine_id = ${id}`;
       const { findings, servers, files } = row!.report;
       const paths = [...findings.map((f) => f.sourceFile), ...servers.map((s) => s.sourceFile), ...files.map((f) => f.path)];
       expect(paths.length).toBeGreaterThan(20);
@@ -242,8 +242,11 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
       for (const text of [JSON.stringify(row!.report), html]) {
         expect(text).not.toContain(machine);
         expect(text).not.toMatch(/\/(?:Users|home)\/\w/);
-        expect(text).not.toContain("FAKE");
+        expect(text).not.toMatch(/FAKE|sk-F|ghp_|xoxb|AKIA/); // not even the 4 characters the local report shows
       }
+      const secrets = findings.filter((f) => f.checkId === "plaintext-secret").map((f) => f.message);
+      expect(secrets.length).toBeGreaterThan(0);
+      for (const m of secrets) expect(m).toMatch(/^Literal secret in [\w ]+ \((?:API key|GitHub token|Slack token|AWS access key|bearer token|secret) \*{4}\)\.$/);
       for (const name of [userInfo().username, hostname()]) if (name.length > 5) expect(JSON.stringify(row!.report).toLowerCase()).not.toContain(name.toLowerCase());
 
       const refused = await doctor(["--upload", base], { ORGROOT_TOKEN: `orgr_mt_${"0".repeat(43)}` });

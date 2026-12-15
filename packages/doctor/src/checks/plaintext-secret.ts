@@ -26,20 +26,43 @@ export function isLiteralSecret(name: string, value: string): boolean {
   return SECRET_NAME.test(name) && !REFERENCE.test(v) && !trivial(v);
 }
 
-/** Every literal secret in a server, with where it was found. Values never leave this module unmasked except for hashing. */
+// First match wins. Plain "sk-" is used by several providers, so it only says "API key".
+const TYPES: [RegExp, string][] = [
+  [/sk-ant-admin/, "Anthropic admin key"],
+  [/sk-ant-/, "Anthropic key"],
+  [/sk-(?:proj|svcacct|admin)-/, "OpenAI key"],
+  [/ghp_|github_pat_/, "GitHub token"],
+  [/xox[bp]-/, "Slack token"],
+  [/AKIA/, "AWS access key"],
+  [/AIza/, "Google API key"],
+  [/sk-/, "API key"],
+];
+
+/** What kind of secret a value is, for people. Uploaded reports carry this instead of any of its characters. */
+export function secretType(value: string): string {
+  const known = KNOWN_PREFIX.exec(value)?.[0];
+  if (known) return TYPES.find(([re]) => re.test(known))?.[1] ?? "API key";
+  return /^\s*bearer /i.test(value) ? "bearer token" : "secret";
+}
+
+/** Every literal secret in a server, once each, with where it was found. Values never leave this module unmasked except for hashing. */
 export function secretsOf(s: Server): { where: string; value: string }[] {
   const out: { where: string; value: string }[] = [];
   for (const [k, v] of Object.entries(s.env)) if (isLiteralSecret(k, v)) out.push({ where: `env ${k}`, value: v });
   for (const [k, v] of Object.entries(s.headers)) if (isLiteralSecret(k, v)) out.push({ where: `header ${k}`, value: v });
+  const flagValues = new Set<number>(); // args already reported as the value of the flag before them
   s.args.forEach((a, i) => {
+    if (flagValues.has(i)) return;
     const eq = a.startsWith("-") ? a.indexOf("=") : -1;
     if (eq > 0 && isLiteralSecret(a.slice(0, eq), a.slice(eq + 1))) out.push({ where: `arg ${i + 1}`, value: a.slice(eq + 1) });
     else if (KNOWN_PREFIX.test(a)) out.push({ where: `arg ${i + 1}`, value: a });
     else {
       // "--api-key VALUE": flag name says secret, next arg is the value.
       const next = s.args[i + 1];
-      if (a.startsWith("-") && eq < 0 && next !== undefined && !next.startsWith("-") && isLiteralSecret(a, next))
+      if (a.startsWith("-") && eq < 0 && next !== undefined && !next.startsWith("-") && isLiteralSecret(a, next)) {
         out.push({ where: `arg ${i + 2}`, value: next });
+        flagValues.add(i + 1);
+      }
     }
   });
   if (s.url) {
@@ -54,6 +77,6 @@ export function secretsOf(s: Server): { where: string; value: string }[] {
 
 export function run(servers: Server[], _ctx: CheckContext): Hit[] {
   return servers.flatMap((server) =>
-    secretsOf(server).map(({ where, value }) => ({ server, message: `Literal secret in ${where} (${mask(value)}).` })),
+    secretsOf(server).map(({ where, value }) => ({ server, message: `Literal secret in ${where} (${secretType(value)}, ${mask(value)}).` })),
   );
 }

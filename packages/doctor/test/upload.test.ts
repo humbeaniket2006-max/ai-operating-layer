@@ -206,12 +206,38 @@ describe("what leaves the machine", () => {
     expect(sent.files.map((f) => f.path).sort()).toEqual(["$COPILOT_HOME/mcp-config.json", "~/.claude.json", "~/.cursor/mcp.json"]);
     expect(sent.servers.map((s) => s.name)).toEqual(expect.arrayContaining(["<user>-notes", "files", "lan"]));
     const messages = sent.findings.map((f) => f.message).join("\n");
-    expect(messages).toContain("Literal secret in env API_TOKEN (****).");
+    expect(messages).toContain("Literal secret in env API_TOKEN (secret ****).");
+    expect(messages).toContain("Literal secret in env OPENAI_API_KEY (API key ****).");
     expect(messages).toContain("whole home folder (~).");
     expect(messages).toContain("plain http:// (<host>).");
     expect(messages).toContain('projects["~/app"].mcpServers is not an object.');
     expect(sent.scores).toEqual(local.scores);
     expect(JSON.stringify(local)).toContain("hunt****"); // the local report is unchanged
+  });
+
+  it("sends each secret's type and none of its characters", async () => {
+    const secrets: Record<string, [string, string]> = {
+      A: [FAKE.SK, "API key"],
+      B: ["s" + "k-ant-FAKEtest00000000", "Anthropic key"],
+      C: ["s" + "k-ant-admin01-FAKEtest00", "Anthropic admin key"],
+      D: ["s" + "k-proj-FAKEtest00000000", "OpenAI key"],
+      E: [FAKE.GHP, "GitHub token"],
+      F: [FAKE.XOXB, "Slack token"],
+      G: [FAKE.AWS_KEY, "AWS access key"],
+      H: ["AI" + "zaFAKEtest" + "0".repeat(27), "Google API key"],
+      I: [`Bearer ${FAKE.BEARER}`, "bearer token"],
+      J: ["hunter2-hunter2", "secret"],
+    };
+    const home = `${TMP}types`;
+    mkdirSync(`${home}/.cursor`, { recursive: true });
+    const env = Object.fromEntries(Object.entries(secrets).map(([k, [v]]) => [`${k}_TOKEN`, v]));
+    writeFileSync(`${home}/.cursor/mcp.json`, JSON.stringify({ mcpServers: { x: { command: "x", env } } }));
+    const fetch = reply(201);
+    await cli(["--upload", "https://o.example"], { fetch, home, cwd: "/nowhere" });
+    const body = fetch.mock.calls[0]![1]!.body as string;
+    const messages = (JSON.parse(body) as Report).findings.filter((f) => f.checkId === "plaintext-secret").map((f) => f.message);
+    expect(messages.sort()).toEqual(Object.entries(secrets).map(([k, [, type]]) => `Literal secret in env ${k}_TOKEN (${type} ****).`));
+    for (const [v] of Object.values(secrets)) expect(body).not.toContain(v.replace("Bearer ", "").slice(0, 4));
   });
 
   it("leaves generic or very short account names alone", async () => {

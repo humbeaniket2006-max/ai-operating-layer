@@ -40,7 +40,7 @@ ORGROOT_TOKEN=... pnpm exec orgroot doctor --upload https://orgroot.example.inte
 `--upload` sends the report to your own Orgroot Server and nowhere else. The token comes from the
 server's Machines page and is read only from `ORGROOT_TOKEN`. The URL must be `https://`, except for
 localhost and 127.0.0.1. Before sending, your home folder becomes `~`, your user and host names are
-removed, and masked secrets lose the first characters the local report shows.
+removed, and a masked secret is sent as its type only, such as "GitHub token ****".
 
 `--allowlist` takes a JSON array of entries that match a server by name and package, or by
 name and URL:

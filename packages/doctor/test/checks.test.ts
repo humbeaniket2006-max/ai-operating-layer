@@ -58,10 +58,15 @@ describe("plaintext-secret", () => {
       expect(isLiteralSecret("X", key)).toBe(true);
       for (const p of [{ env: { X: key } }, { args: ["--x", key] }, { args: [`--x=${key}`] }, { headers: { X: key } }, { url: `https://h.example/?x=${key}` }, { args: [`prefix${key}`] }]) {
         const hits = run("plaintext-secret", [srv(p)]);
-        expect(hits.length, Object.keys(p)[0]).toBeGreaterThan(0);
+        expect(hits, Object.keys(p)[0]).toHaveLength(1); // one key, one finding
         expect(hits[0]!.message).not.toContain("FAKE");
       }
     }
+    expect(run("plaintext-secret", [srv({ args: ["--api-key", FAKE.SK, "--token", "hunter2-hunter2", FAKE.GHP] })]).map((h) => h.message)).toEqual([
+      "Literal secret in arg 2 (API key, sk-F****).",
+      "Literal secret in arg 4 (secret, hunt****).",
+      "Literal secret in arg 5 (GitHub token, ghp_****).",
+    ]);
     // Ordinary names that contain "sk-" are not keys; a key glued to other text still is.
     for (const v of ["@acme/task-management-server", "Task-manager-for-everything", "disk-cleaner-mcp-server"]) expect(isLiteralSecret("X", v), v).toBe(false);
     for (const v of [`k=${FAKE.SK}`, `%3D${FAKE.SK}`, `/${FAKE.SK}`]) expect(isLiteralSecret("X", v), v).toBe(true);

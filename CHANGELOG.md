@@ -15,8 +15,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `--json` reports include the Doctor `version`.
 - `orgroot doctor --upload <url>` sends the report to your Orgroot Server, with the machine token
   from `ORGROOT_TOKEN`. Only over https (http for localhost and 127.0.0.1), only to that URL, and
-  only with this flag. Home folder paths are sent as `~`; user names, host names and the visible
-  characters of masked secrets are removed first.
+  only with this flag. Home folder paths are sent as `~`; user names and host names are
+  removed first, and a masked secret is sent as its type only ("GitHub token ****").
 - Allowlist entries match on name and package, or name and URL.
 - Check metadata in `rules/`, with a source URL for every known server.
 - Static security audit of Doctor in `docs/security/doctor-static-audit.md`.
@@ -51,6 +51,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Doctor reported a known key twice when it followed a flag (`--api-key sk-...`). One key is now one
+  finding. Findings also name the key type.
 - Server: an expired session shows the "Session expired" notice. The cookie used to disappear
   from the browser at the same moment, so the notice could never appear.
 - Server: pages and `/api/health` answer within about 3 seconds when the database stops

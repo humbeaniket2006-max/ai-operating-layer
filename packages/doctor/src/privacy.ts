@@ -43,7 +43,7 @@ function word(name: string | undefined): RegExp | undefined {
 /**
  * The copy of a report that --upload sends. Home folders become "~", folders taken from environment
  * variables show the variable's name, the user and host names become <user> and <host>, and masked
- * secrets lose the 4 characters the local report shows.
+ * secrets keep only their type: "(GitHub token, ghp_****)" becomes "(GitHub token ****)".
  */
 export function forUpload(r: Report, who: Identity): Report {
   const rules: [RegExp | undefined, string][] = [
@@ -65,7 +65,7 @@ export function forUpload(r: Report, who: Identity): Report {
       ...f,
       server: clean(f.server),
       sourceFile: clean(f.sourceFile),
-      message: clean(f.message.replace(/\([^]{0,4}\*{4}\)/g, "(****)")),
+      message: clean(f.message.replace(/, [^]{0,4}\*{4}\)/g, " ****)")),
     })),
     servers: r.servers.map((s) => ({ ...s, name: clean(s.name), sourceFile: clean(s.sourceFile) })),
     files: r.files.map((f) => ({ ...f, path: clean(f.path) })),

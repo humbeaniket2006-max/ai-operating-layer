@@ -15,7 +15,7 @@
       "server": "openai",
       "client": "claude-code",
       "sourceFile": "/home/dev/.claude.json",
-      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "message": "Literal secret in env OPENAI_API_KEY (API key, sk-F****).",
       "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
     },
     {
@@ -25,7 +25,7 @@
       "server": "remote",
       "client": "claude-desktop",
       "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
-      "message": "Literal secret in url password (FAKE****).",
+      "message": "Literal secret in url password (secret, FAKE****).",
       "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
     },
     {
@@ -35,7 +35,7 @@
       "server": "remote",
       "client": "claude-desktop",
       "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
-      "message": "Literal secret in url parameter token (FAKE****).",
+      "message": "Literal secret in url parameter token (secret, FAKE****).",
       "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
     },
     {
@@ -45,7 +45,7 @@
       "server": "openai",
       "client": "cursor",
       "sourceFile": "/home/dev/.cursor/mcp.json",
-      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "message": "Literal secret in env OPENAI_API_KEY (API key, sk-F****).",
       "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
     },
     {
@@ -55,7 +55,7 @@
       "server": "openai-dev",
       "client": "cursor",
       "sourceFile": "/work/app/.cursor/mcp.json",
-      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "message": "Literal secret in env OPENAI_API_KEY (API key, sk-F****).",
       "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
     },
     {
