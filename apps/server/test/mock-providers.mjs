@@ -13,7 +13,7 @@ function fixture(name) {
     .replace(/"(start_time|end_time)": (\d+)/g, (_, k, v) => `"${k}": ${Number(v) + shift / 1000}`);
 }
 
-/** A fetch for fixtures. status: {anthropic?: {status, headers}, openai?: ...} makes a provider fail. */
+/** A fetch for fixtures. status: {anthropic?: {status, headers}, openai?: ...} makes a provider fail; {costs} serves that cost fixture instead. */
 export function mockFetch(status = {}, calls = []) {
   return async (input, init = {}) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -21,8 +21,9 @@ export function mockFetch(status = {}, calls = []) {
     if (!provider) throw new Error(`unexpected request to ${url.hostname}`);
     calls.push({ provider, url, headers: Object.fromEntries(new Headers(init.headers)), redirect: init.redirect });
     const fail = status[provider];
-    if (fail) return new Response(fixture(`${provider}-error`), { status: fail.status, headers: fail.headers });
+    if (fail?.status) return new Response(fixture(`${provider}-error`), { status: fail.status, headers: fail.headers });
     const kind = { cost_report: "costs", costs: "costs", workspaces: "workspaces", projects: "projects" }[url.pathname.split("/").at(-1)];
+    if (kind === "costs" && fail?.costs) return new Response(fixture(fail.costs));
     const second = ["page", "after", "after_id"].some((k) => url.searchParams.has(k));
     return new Response(fixture(`${provider}-${kind}-${second ? 2 : 1}`), { headers: { "content-type": "application/json" } });
   };

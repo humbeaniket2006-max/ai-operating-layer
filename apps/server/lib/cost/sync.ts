@@ -32,8 +32,8 @@ async function store(provider: Provider, data: CostData, db: Sql) {
     const sources = tx.json(data.sources);
     await tx`delete from cost_buckets where provider = ${provider}`;
     await tx`
-      insert into cost_buckets (provider, source_id, day, usd_cents)
-      select ${provider}, b."sourceId", b.day, b.cents from jsonb_to_recordset(${tx.json(data.buckets)}) as b("sourceId" text, day date, cents bigint)`;
+      insert into cost_buckets (provider, source_id, day, usd_cents, currency)
+      select ${provider}, b."sourceId", b.day, b.cents, b.currency from jsonb_to_recordset(${tx.json(data.buckets)}) as b("sourceId" text, day date, cents bigint, currency text)`;
     // Names change; the team mapping stays.
     await tx`
       insert into cost_sources (provider, source_id, label)
@@ -41,7 +41,7 @@ async function store(provider: Provider, data: CostData, db: Sql) {
       on conflict (provider, source_id) do update set label = excluded.label`;
     await tx`delete from cost_sources where provider = ${provider} and source_id not in (select s.id from jsonb_to_recordset(${sources}) as s(id text))`;
     await tx`
-      update cost_sync set last_success_at = now(), error_code = null, error_at = null, next_attempt_at = null, failures = 0, running_until = null
+      update cost_sync set last_success_at = now(), error_code = null, error_reason = null, error_at = null, next_attempt_at = null, failures = 0, running_until = null
       where provider = ${provider}`;
   });
 }
@@ -71,13 +71,13 @@ export async function syncProvider(provider: Provider, key: string, hours: numbe
       await db`update cost_sync set running_until = null where provider = ${provider}`.catch(() => {});
       throw err;
     }
-    const { code, retryAfterMs } = err;
+    const { code, retryAfterMs, reason } = err;
     const wait = code === "ORG-COST-401" || code === "ORG-COST-403" ? hours * 3_600_000 : (retryAfterMs ?? backoff(claim.failures));
     await db`
-      update cost_sync set error_code = ${code}, error_at = coalesce(error_at, now()), next_attempt_at = now() + make_interval(secs => ${wait / 1000}),
+      update cost_sync set error_code = ${code}, error_reason = ${reason ?? null}, error_at = coalesce(error_at, now()), next_attempt_at = now() + make_interval(secs => ${wait / 1000}),
         failures = failures + 1, running_until = null
       where provider = ${provider}`;
-    console.error(`${code} ${PROVIDERS[provider].label} cost sync failed; next attempt in ${Math.ceil(wait / 60_000)} min`);
+    console.error(`${code} ${PROVIDERS[provider].label} cost sync failed${reason ? ` (${reason} is not USD)` : ""}; next attempt in ${Math.ceil(wait / 60_000)} min`);
     return code;
   }
 }

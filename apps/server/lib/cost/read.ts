@@ -9,7 +9,7 @@ export interface ProviderState {
   label: string;
   /** Null before the first successful sync. */
   lastSync: Date | null;
-  error: { code: ErrorCode; since: Date; next: Date } | null;
+  error: { code: ErrorCode; currency: boolean; since: Date; next: Date } | null;
   /** ORG-COST-STALE: older than two sync intervals. */
   stale: boolean;
   sources: number;
@@ -18,7 +18,7 @@ export interface ProviderState {
 /** Sync state of each configured provider. */
 export async function providerStates(providers: Provider[], hours: number, db: Sql = sql(), now = Date.now()): Promise<ProviderState[]> {
   if (!providers.length) return [];
-  const rows = await db<{ provider: Provider; last_success_at: Date | null; error_code: ErrorCode | null; error_at: Date | null; next_attempt_at: Date | null; sources: number }[]>`
+  const rows = await db<{ provider: Provider; last_success_at: Date | null; error_code: ErrorCode | null; error_reason: string | null; error_at: Date | null; next_attempt_at: Date | null; sources: number }[]>`
     select c.*, (select count(*)::int from cost_sources s where s.provider = c.provider) as sources from cost_sync c where c.provider in ${db(providers)}`;
   return providers.map((provider) => {
     const r = rows.find((x) => x.provider === provider);
@@ -27,7 +27,7 @@ export async function providerStates(providers: Provider[], hours: number, db: S
       provider,
       label: PROVIDERS[provider].label,
       lastSync,
-      error: r?.error_code ? { code: r.error_code, since: r.error_at ?? new Date(now), next: r.next_attempt_at ?? new Date(now) } : null,
+      error: r?.error_code ? { code: r.error_code, currency: r.error_reason === "currency", since: r.error_at ?? new Date(now), next: r.next_attempt_at ?? new Date(now) } : null,
       stale: lastSync !== null && now - lastSync.getTime() > 2 * hours * 3_600_000,
       sources: r?.sources ?? 0,
     };

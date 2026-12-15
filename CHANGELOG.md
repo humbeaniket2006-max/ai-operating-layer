@@ -61,6 +61,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Server: a machine over the upload limit shows when uploads are accepted again.
+- Server: `ORG-DB-503` from the API, and so in the CLI, no longer says it retries by itself.
+- Server: the cost sync stores the provider's currency and refuses anything but USD, keeping the
+  cached data. The cost page says its numbers run through yesterday (UTC).
 - Doctor reported a known key twice when it followed a flag (`--api-key sk-...`). One key is now one
   finding. Findings also name the key type.
 - Server: an expired session shows the "Session expired" notice. The cookie used to disappear

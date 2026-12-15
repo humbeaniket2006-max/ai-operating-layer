@@ -15,7 +15,7 @@ const report = z.object({
   data: z.array(
     z.object({
       starting_at: z.iso.datetime({ offset: true }),
-      results: z.array(z.object({ amount: z.string().regex(/^-?\d+(?:\.\d+)?$/), currency: z.literal("USD"), workspace_id: z.string().nullable() })),
+      results: z.array(z.object({ amount: z.string().regex(/^-?\d+(?:\.\d+)?$/), currency: z.string(), workspace_id: z.string().nullable() })),
     }),
   ),
   has_more: z.boolean(),
@@ -44,6 +44,6 @@ export async function fetchAnthropic(key: string, from: Date, to: Date, signal: 
     const r = await getJson(url, opts, workspaces);
     return { items: r.data, next: r.has_more ? r.last_id : null };
   });
-  const buckets = toBuckets(days.flatMap((d) => d.results.map((r) => ({ sourceId: r.workspace_id ?? DEFAULT.id, day: d.starting_at.slice(0, 10), cents: Number(r.amount) }))));
+  const buckets = toBuckets(days.flatMap((d) => d.results.map((r) => ({ sourceId: r.workspace_id ?? DEFAULT.id, day: d.starting_at.slice(0, 10), cents: Number(r.amount), currency: r.currency }))));
   return { buckets, sources: toSources(listed.map((w) => ({ id: w.id, name: w.name, archived: Boolean(w.archived_at) })), buckets, DEFAULT) };
 }

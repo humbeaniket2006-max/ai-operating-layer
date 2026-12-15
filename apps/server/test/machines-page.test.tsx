@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { utc } from "../lib/cost/read";
 import type { MachineRow } from "../lib/grade";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -54,13 +55,14 @@ describe("Machines page (design/screens/machines.html)", () => {
   });
 
   it("shows every row status with its code, team, last upload and Revoke", async () => {
+    const limitedSince = ago(20 * 60_000); // 20 minutes into its hour
     data.teams = [{ id: "1", name: "Growth" }];
     data.machines = [
       row({ id: "1", name: "new-macbook", last_scan_at: null, headline: null, team: "Growth" }),
       row({ id: "2", name: "laptop" }),
       row({ id: "3", name: "runner", last_rejected_at: ago(3_600_000), last_rejected_code: "ORG-INGEST-422", last_scan_at: ago(86_400_000) }),
       row({ id: "4", name: "ipad", last_scan_at: ago(8 * 86_400_000) }),
-      row({ id: "5", name: "ci", last_rejected_code: "ORG-INGEST-429" }),
+      row({ id: "5", name: "ci", last_rejected_code: "ORG-INGEST-429", upload_window_at: limitedSince }),
       row({ id: "6", name: "old", revoked_at: ago(0), last_rejected_code: "ORG-INGEST-401" }),
       row({ id: "7", name: "gone", revoked_at: ago(0) }),
       row({ id: "8", name: "one", findings: 1 }),
@@ -75,7 +77,7 @@ describe("Machines page (design/screens/machines.html)", () => {
       ["laptop", "", "–", "Grade 65 · 7 findings", "2 min", true],
       ["runner", "", "–", "Last upload rejected · ORG-INGEST-422", "1 h", true],
       ["ipad", "stale", "–", "Not seen in 7 days", "8 d", true],
-      ["ci", "", "–", "Upload limit reached · ORG-INGEST-429", "2 min", true],
+      ["ci", "", "–", `Upload limit reached (60 per hour). Accepting again at ${utc(new Date(limitedSince.getTime() + 3_600_000))}. · ORG-INGEST-429`, "2 min", true],
       ["old", "stale", "–", "Token revoked. Uploads are refused. · ORG-INGEST-401", "2 min", false],
       ["gone", "stale", "–", "Token revoked", "2 min", false],
       ["one", "", "–", "Grade 65 · 1 finding", "2 min", true],

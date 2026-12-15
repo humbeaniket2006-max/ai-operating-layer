@@ -98,7 +98,7 @@ describe("machineStatus and ago", () => {
     expect(machineStatus({ ...m, last_rejected_code: "ORG-INGEST-422" }, now)).toEqual({ kind: "rejected", code: "ORG-INGEST-422" });
     expect(machineStatus({ ...m, revoked_at: at(0) }, now)).toEqual({ kind: "revoked" });
     expect(machineStatus({ ...m, revoked_at: at(0), last_rejected_code: "ORG-INGEST-401" }, now)).toEqual({ kind: "revoked", code: "ORG-INGEST-401" });
-    expect(machineStatus({ ...m, last_rejected_code: "ORG-INGEST-429" }, now)).toEqual({ kind: "limited", code: "ORG-INGEST-429" });
+    expect(machineStatus({ ...m, last_rejected_code: "ORG-INGEST-429" }, now)).toEqual({ kind: "limited", code: "ORG-INGEST-429", until: new Date(m.upload_window_at!.getTime() + 3_600_000) });
     expect(machineStatus({ ...m, last_rejected_code: "ORG-INGEST-429", upload_window_at: at(3_600_000) }, now).kind).toBe("graded"); // the hour is over
   });
   it("formats ages", () => {
@@ -300,7 +300,8 @@ describe.skipIf(!url)("machines and ingest on Postgres (needs ORGROOT_TEST_DATAB
     try {
       const r = await upload(token);
       expect(r.status).toBe(503);
-      expect((await r.json()).code).toBe("ORG-DB-503");
+      // The dashboard retries by itself; a script or the CLI doesn't, so the API must not say so.
+      expect(await r.json()).toEqual({ code: "ORG-DB-503", message: "Database connection lost.", fix: "Nothing was saved. Check that Postgres is running, then try again." });
       expect(await count()).toBe(0); // rolled back with the scan
       expect(err.mock.calls).toEqual([["ORG-DB-503 POST /api/v1/scans failed (42P01)"]]);
     } finally {

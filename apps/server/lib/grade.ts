@@ -29,7 +29,7 @@ export const UPLOAD_WINDOW_MS = 60 * 60 * 1000;
 
 export type MachineStatus =
   | { kind: "revoked"; code?: ErrorCode }
-  | { kind: "limited"; code: ErrorCode }
+  | { kind: "limited"; code: ErrorCode; until: Date }
   | { kind: "rejected"; code: ErrorCode }
   | { kind: "waiting" }
   | { kind: "stale" }
@@ -40,7 +40,8 @@ export function machineStatus(m: MachineRow, now = Date.now()): MachineStatus {
   const code = m.last_rejected_code;
   if (m.revoked_at) return code === "ORG-INGEST-401" ? { kind: "revoked", code } : { kind: "revoked" };
   if (code === "ORG-INGEST-429") {
-    if (m.upload_window_at && now - m.upload_window_at.getTime() < UPLOAD_WINDOW_MS) return { kind: "limited", code };
+    const until = (m.upload_window_at?.getTime() ?? 0) + UPLOAD_WINDOW_MS;
+    if (now < until) return { kind: "limited", code, until: new Date(until) };
   } else if (code) return { kind: "rejected", code };
   if (m.last_scan_at && now - m.last_scan_at.getTime() >= STALE_MS) return { kind: "stale" }; // its scans may be past the retention
   if (!m.last_scan_at || m.headline === null) return { kind: "waiting" };

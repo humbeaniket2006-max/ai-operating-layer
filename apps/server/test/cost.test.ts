@@ -30,10 +30,10 @@ describe("Anthropic cost report", () => {
     vi.stubGlobal("fetch", mockFetch({}, calls));
     const r = await fetchAnthropic(ANT, from, to, signal());
     expect(r.buckets).toEqual([
-      { sourceId: "wrkspc_eng", day: day(3), cents: 52101 }, // 52000.4 + 100.4 cents: rounding each line first would give 52100
-      { sourceId: "wrkspc_growth", day: day(3), cents: 21200 },
-      { sourceId: "default", day: day(1), cents: 8001 },
-      { sourceId: "wrkspc_old", day: day(1), cents: 123 },
+      { sourceId: "wrkspc_eng", day: day(3), cents: 52101, currency: "USD" }, // 52000.4 + 100.4 cents: rounding each line first would give 52100
+      { sourceId: "wrkspc_growth", day: day(3), cents: 21200, currency: "USD" },
+      { sourceId: "default", day: day(1), cents: 8001, currency: "USD" },
+      { sourceId: "wrkspc_old", day: day(1), cents: 123, currency: "USD" },
     ]);
     // An archived workspace stays only while it has cost.
     expect(r.sources).toEqual([
@@ -61,9 +61,9 @@ describe("OpenAI costs", () => {
     vi.stubGlobal("fetch", mockFetch({}, calls));
     const r = await fetchOpenAI(OAI, from, to, signal());
     expect(r.buckets).toEqual([
-      { sourceId: "proj_build", day: day(2), cents: 6800 },
-      { sourceId: "proj_ads", day: day(1), cents: 3200 },
-      { sourceId: "none", day: day(1), cents: 150 },
+      { sourceId: "proj_build", day: day(2), cents: 6800, currency: "USD" },
+      { sourceId: "proj_ads", day: day(1), cents: 3200, currency: "USD" },
+      { sourceId: "none", day: day(1), cents: 150, currency: "USD" },
     ]);
     expect(r.sources).toEqual([
       { id: "proj_build", label: "build" },
@@ -120,7 +120,6 @@ describe("provider errors", () => {
       async () => Promise.reject(new TypeError("fetch failed")),
       async () => new Response("<html>"),
       json({}),
-      json(result({ currency: "EUR" })),
       json(result({ amount: "1e9" })),
       json({ data: [], has_more: true, next_page: "again" }),
     ]) {
@@ -236,6 +235,22 @@ describe.skipIf(!url)("cost sync (needs ORGROOT_TEST_DATABASE_URL)", () => {
     const text = log.mock.calls.flat().join("\n");
     expect(text).toContain("ORG-COST-429 OpenAI cost sync failed; next attempt in 20 min");
     expect(text).not.toMatch(/BODY-TEXT|FAKE|sk-/);
+  });
+
+  it.each([["anthropic", ANT, 81425], ["openai", OAI, 10150]] as const)("%s: one amount that isn't USD refuses the whole answer and keeps the cached data", async (provider, key, cached) => {
+    vi.stubGlobal("fetch", mockFetch());
+    await syncProvider(provider, key, 6, db);
+    expect((await db`select distinct currency from cost_buckets`).map((r) => r.currency)).toEqual(["USD"]);
+    await db`update cost_sync set last_success_at = now() - interval '6 hours'`;
+    vi.stubGlobal("fetch", mockFetch({ [provider]: { costs: `${provider}-costs-eur` } }));
+    expect(await syncProvider(provider, key, 6, db)).toBe("ORG-COST-5XX");
+    expect((await providerStates([provider], 6, db))[0]!.error).toMatchObject({ code: "ORG-COST-5XX", currency: true });
+    expect((await costSummary([provider], 7, db)).total).toBe(cached);
+    expect(String(log.mock.calls[0])).toContain("(currency is not USD); next attempt in 5 min");
+    await db`update cost_sync set next_attempt_at = now()`;
+    vi.stubGlobal("fetch", mockFetch());
+    expect(await syncProvider(provider, key, 6, db)).toBe("ok");
+    expect((await providerStates([provider], 6, db))[0]!.error).toBeNull();
   });
 
   it("a restart tries a rejected key at once, but still waits out a rate limit", async () => {

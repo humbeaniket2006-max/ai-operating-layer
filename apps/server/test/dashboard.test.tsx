@@ -243,15 +243,17 @@ describe.skipIf(!url)("dashboard (needs ORGROOT_TEST_DATABASE_URL)", () => {
 
   it("cost page: totals, tiles, banners and teams", async () => {
     Object.assign(ENV, KEYS);
+    expect(await pages.cost()).not.toContain("Through yesterday");
     expect(text(await pages.cost())).toContain("The first sync runs when the server starts");
     await db`insert into teams (path, name) values ('engineering', 'Engineering'), ('growth', 'Growth')`;
     await db`insert into cost_sources values ('anthropic', 'w1', 'eng-prod', 1), ('anthropic', 'w2', 'growth', 2), ('openai', 'p1', 'build', null)`;
-    await db`insert into cost_buckets values ('anthropic', 'w1', (now() at time zone 'utc')::date - 1, 60000), ('anthropic', 'w2', (now() at time zone 'utc')::date - 20, 20000), ('openai', 'p1', (now() at time zone 'utc')::date - 2, 20000)`;
+    await db`insert into cost_buckets (provider, source_id, day, usd_cents, currency) values ('anthropic', 'w1', (now() at time zone 'utc')::date - 1, 60000, 'USD'), ('anthropic', 'w2', (now() at time zone 'utc')::date - 20, 20000, 'USD'), ('openai', 'p1', (now() at time zone 'utc')::date - 2, 20000, 'USD')`;
     await db`insert into cost_sync (provider, last_success_at, error_code, error_at, next_attempt_at) values
       ('anthropic', now() - interval '12 minutes', null, null, null), ('openai', now() - interval '6 hours', 'ORG-COST-429', now(), now() + interval '20 minutes')`;
     const out = await pages.cost();
     const s = text(out);
     expect(s).toContain("|$1,000 in the last 30 days |across 2 teams.|");
+    expect(s).toContain("|Through yesterday (UTC)|");
     expect(s).toContain("|Anthropic|$800|Synced 12 min ago · 2 workspaces|");
     expect(s).toContain("|OpenAI|$200|Stale · last sync 6 h ago|");
     expect(s).toContain("|Highest team|Engineering|$600 · 60% of total|");
@@ -284,6 +286,14 @@ describe.skipIf(!url)("dashboard (needs ORGROOT_TEST_DATABASE_URL)", () => {
     expect(cached).toContain("Stale · last sync 2 h ago");
   });
 
+  it("a currency other than USD is named in the banner", async () => {
+    ENV.OPENAI_ADMIN_KEY = KEYS.OPENAI_ADMIN_KEY;
+    await db`insert into cost_sync (provider, error_code, error_reason, error_at, next_attempt_at, last_success_at) values ('openai', 'ORG-COST-5XX', 'currency', now(), now(), now() - interval '6 hours')`;
+    const s = text(await pages.cost());
+    expect(s).toContain("|OpenAI reported a currency other than USD.|Orgroot adds up US dollars only, so this answer was not stored. Showing data from 6 h ago. ");
+    expect(s).not.toContain("is unavailable");
+  });
+
   it("ORG-COST-STALE: the tile says so with its code, and the sidebar points at AI cost", async () => {
     ENV.OPENAI_ADMIN_KEY = KEYS.OPENAI_ADMIN_KEY;
     await db`insert into cost_sync (provider, last_success_at) values ('openai', now() - interval '13 hours')`;
@@ -307,7 +317,7 @@ describe.skipIf(!url)("dashboard (needs ORGROOT_TEST_DATABASE_URL)", () => {
     await machine("b", { team: "Growth", revoked: true });
     expect(await pages.settings()).toContain("<h3>No cost data yet</h3>");
     await db`insert into cost_sources values ('anthropic', 'w1', 'eng-prod', 1)`;
-    await db`insert into cost_buckets values ('anthropic', 'w1', (now() at time zone 'utc')::date - 1, 52000)`;
+    await db`insert into cost_buckets (provider, source_id, day, usd_cents, currency) values ('anthropic', 'w1', (now() at time zone 'utc')::date - 1, 52000, 'USD')`;
     const s = text(await pages.settings());
     expect(s).toContain("|Growth|growth|1|");
     expect(s).toContain("|Anthropic|eng-prod|Growth|Unassigned|$520|");

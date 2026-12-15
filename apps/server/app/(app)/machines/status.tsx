@@ -1,4 +1,5 @@
 import { StatusDot } from "../../../components/StatusDot";
+import { utc } from "../../../lib/cost/read";
 import { CATALOG, type ErrorCode } from "../../../lib/errors";
 import { machineStatus, type MachineRow } from "../../../lib/grade";
 
@@ -24,7 +25,7 @@ export function Status({ machine }: { machine: MachineRow }) {
       return (
         <span title={CATALOG[s.code].fix} style={{ color: "var(--accent-ink)" }}>
           <StatusDot state="wait">
-            Upload limit reached · <Code>{s.code}</Code>
+            Upload limit reached (60 per hour). Accepting again at {utc(s.until)}. · <Code>{s.code}</Code>
           </StatusDot>
         </span>
       );

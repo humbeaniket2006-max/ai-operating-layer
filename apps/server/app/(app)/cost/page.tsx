@@ -43,6 +43,12 @@ function ProviderBanner({ state: s }: { state: ProviderState }) {
         </Callout>
       );
     default:
+      if (s.error.currency)
+        return (
+          <Callout tone="warn" title={`${s.label} reported a currency other than USD.`} code={code}>
+            Orgroot adds up US dollars only, so this answer was not stored. {shown} {retry}
+          </Callout>
+        );
       return (
         <Callout tone="warn" title={`${s.label} is unavailable.`} code={code}>
           {shown} {retry}
@@ -102,6 +108,11 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
               </>
             )}
           </h1>
+          {synced && (
+            <p className="lead" style={{ marginTop: 8 }}>
+              Through yesterday (UTC)
+            </p>
+          )}
         </div>
         {providers.length > 0 && <Period path="/cost" options={PERIODS} value={days} />}
       </div>
@@ -126,7 +137,7 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
           </div>
           <section className="card rise" style={{ marginTop: 14, animationDelay: ".18s" }} aria-label="Daily cost">
             <div className="card-h">
-              Daily cost <small>all providers · full days, UTC</small>
+              Daily cost <small>all providers</small>
             </div>
             <div className="card-b">
               <ColumnChart values={sum.perDay} accentIndex={peak} label={peak < 0 ? `No cost in the last ${days} days` : `Daily cost over ${days} days, highest on ${dayLabel(sum.days[peak]!)} at ${money(sum.perDay[peak]!)}`} />

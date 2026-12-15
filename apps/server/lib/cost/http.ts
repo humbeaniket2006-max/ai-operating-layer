@@ -4,7 +4,7 @@ import type { ErrorCode } from "../errors";
 /** What a sync stores: names and daily totals per workspace or project. Never a person, a key or a model. */
 export interface CostData {
   sources: { id: string; label: string }[];
-  buckets: { sourceId: string; day: string; cents: number }[];
+  buckets: { sourceId: string; day: string; cents: number; currency: "USD" }[];
 }
 
 export type CostCode = Extract<ErrorCode, "ORG-COST-401" | "ORG-COST-403" | "ORG-COST-429" | "ORG-COST-5XX">;
@@ -14,6 +14,7 @@ export class CostError extends Error {
   constructor(
     readonly code: CostCode,
     readonly retryAfterMs?: number,
+    readonly reason?: "currency",
   ) {
     super(code);
   }
@@ -67,14 +68,19 @@ export async function pages<T>(get: (cursor: string | undefined) => Promise<{ it
   throw new CostError("ORG-COST-5XX");
 }
 
-/** Sum amounts per source and day, then round to whole cents, so fractions of a cent aren't lost per line. */
-export function toBuckets(rows: { sourceId: string; day: string; cents: number }[]): CostData["buckets"] {
-  const sums = new Map<string, { sourceId: string; day: string; cents: number }>();
+/**
+ * Sum amounts per source and day, then round to whole cents, so fractions of a cent aren't lost per line.
+ * Amounts in another currency can't be added to dollars: one of them refuses the whole answer.
+ */
+export function toBuckets(rows: { sourceId: string; day: string; cents: number; currency: string }[]): CostData["buckets"] {
+  const sums = new Map<string, CostData["buckets"][number]>();
   for (const r of rows) {
+    const currency = r.currency.toUpperCase();
+    if (currency !== "USD") throw new CostError("ORG-COST-5XX", undefined, "currency");
     const key = `${r.day} ${r.sourceId}`;
     const s = sums.get(key);
     if (s) s.cents += r.cents;
-    else sums.set(key, { ...r });
+    else sums.set(key, { ...r, currency });
   }
   return [...sums.values()].map((s) => ({ ...s, cents: Math.round(s.cents) }));
 }

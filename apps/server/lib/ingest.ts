@@ -115,11 +115,14 @@ export async function storeScan(machineId: string, r: Report, db: Sql = sql()): 
   });
 }
 
+// The catalog's fix describes the dashboard's banner, which retries by itself. Whoever called the API has to.
+const DB_FIX = "Nothing was saved. Check that Postgres is running, then try again.";
+
 /** Error body for the CLI and scripts: the catalog's words, never the payload. */
 export function errorResponse(code: ErrorCode, opts: { status?: number; detail?: string; headers?: Record<string, string> } = {}): Response {
   const e = CATALOG[code];
   return Response.json(
-    { code, message: `${e.title}.${opts.detail ? ` ${opts.detail}` : ""}`, fix: e.fix },
+    { code, message: `${e.title}.${opts.detail ? ` ${opts.detail}` : ""}`, fix: code === "ORG-DB-503" ? DB_FIX : e.fix },
     { status: opts.status ?? e.status, headers: { "cache-control": "no-store", ...opts.headers } },
   );
 }

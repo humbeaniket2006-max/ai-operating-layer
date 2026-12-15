@@ -51,7 +51,9 @@ describe("built server in configuration-error mode, bound to 127.0.0.1", () => {
       await new Promise((r) => setTimeout(r, 100));
     }
     expect(log).toContain("ORG-CFG-001 ORGROOT_SECRET: Missing");
-  }, 20_000);
+    // The first request loads the proxy, slowly when all suites start at once; the 2 s below are for answering.
+    await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(15_000) })).body?.cancel();
+  }, 30_000);
 
   afterAll(() => {
     child?.kill();
@@ -252,6 +254,11 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
       const refused = await doctor(["--upload", base], { ORGROOT_TOKEN: `orgr_mt_${"0".repeat(43)}` });
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("orgroot: upload refused: ORG-INGEST-401 Machine token unknown or revoked. Fix: Create a new token for that machine.");
+      await database.db`alter table machines rename to machines_gone`;
+      const down = await doctor(["--upload", base], { ORGROOT_TOKEN: token }).finally(() => database.db`alter table machines_gone rename to machines`);
+      expect(down.code).toBe(2);
+      expect(down.err).toContain("orgroot: upload refused: ORG-DB-503 Database connection lost. Fix: Nothing was saved. Check that Postgres is running, then try again.");
+      expect(down.err).not.toMatch(/retr(?:y|ies)/i); // the CLI sends once
       const missing = await doctor(["--upload", base]);
       expect(missing.code).toBe(2);
       expect(missing.err).toContain("ORGROOT_TOKEN");

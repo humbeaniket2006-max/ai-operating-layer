@@ -13,7 +13,7 @@ const costs = z.object({
   data: z.array(
     z.object({
       start_time: z.number().int(),
-      results: z.array(z.object({ amount: z.object({ value: z.number(), currency: z.string().toLowerCase().pipe(z.literal("usd")) }), project_id: z.string().nullable() })),
+      results: z.array(z.object({ amount: z.object({ value: z.number(), currency: z.string() }), project_id: z.string().nullable() })),
     }),
   ),
   has_more: z.boolean(),
@@ -43,6 +43,6 @@ export async function fetchOpenAI(key: string, from: Date, to: Date, signal: Abo
     const r = await getJson(url, opts, projects);
     return { items: r.data, next: r.has_more ? (r.last_id ?? null) : null };
   });
-  const buckets = toBuckets(days.flatMap((d) => d.results.map((r) => ({ sourceId: r.project_id || NONE.id, day: new Date(d.start_time * 1000).toISOString().slice(0, 10), cents: r.amount.value * 100 }))));
+  const buckets = toBuckets(days.flatMap((d) => d.results.map((r) => ({ sourceId: r.project_id || NONE.id, day: new Date(d.start_time * 1000).toISOString().slice(0, 10), cents: r.amount.value * 100, currency: r.amount.currency }))));
   return { buckets, sources: toSources(listed.map((p) => ({ id: p.id, name: p.name ?? "", archived: Boolean(p.archived_at) })), buckets, NONE) };
 }
