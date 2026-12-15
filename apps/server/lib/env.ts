@@ -162,9 +162,18 @@ export async function runStartupChecks(src: Record<string, string | undefined> =
     try {
       await migrate(db);
     } catch (err) {
-      const e = err as { code?: string; file?: string };
-      if (e.code === "42501") return [ltree]; // permission denied, e.g. CREATE EXTENSION without owner rights
-      return [{ code: "ORG-CFG-005", subject: e.file ?? "db/migrations", problem: `Migration failed${e.code ? ` (SQLSTATE ${e.code})` : ""}`, fix: "Restore from backup or fix and restart" }];
+      const e = err as { code?: string; migration?: string };
+      const denied = e.code === "42501";
+      const [has] = await db`select exists(select 1 from pg_extension where extname = 'ltree') as ok`;
+      if (denied && e.migration && !has?.ok) return [ltree]; // CREATE EXTENSION needs CREATE on the database
+      return [
+        {
+          code: "ORG-CFG-005",
+          subject: e.migration ?? "db/migrations",
+          problem: `Migration failed${e.code ? ` (SQLSTATE ${e.code})` : ""}`,
+          fix: denied ? "Use a role that owns the database, or grant it CREATE on schema public" : "Restore from backup or fix and restart",
+        },
+      ];
     }
     const [installed] = await db`select exists(select 1 from pg_extension where extname = 'ltree') as ok`;
     return installed?.ok ? [] : [ltree];

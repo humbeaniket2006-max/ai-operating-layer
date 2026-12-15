@@ -12,7 +12,9 @@ COPY packages/doctor/package.json packages/doctor/
 RUN pnpm install --frozen-lockfile --filter @orgroot/server...
 COPY apps/server apps/server
 COPY packages/doctor packages/doctor
-RUN pnpm --filter @orgroot/server build
+COPY rules rules
+# "..." also builds @orgroot/doctor, whose report type and secret patterns the server imports.
+RUN pnpm --filter @orgroot/server... build
 
 FROM node:22.24.0-slim AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

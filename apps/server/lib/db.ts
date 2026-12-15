@@ -13,24 +13,25 @@ export function sql(): Sql {
   return client;
 }
 
-const PING_MS = 3000;
-
 /**
- * True when the database answers a trivial query in time. connect_timeout only covers new connections:
- * on an open one, a frozen or unreachable host would otherwise hang every page instead of showing ORG-DB-503.
+ * Reject if a query takes longer than `ms`. connect_timeout only covers new connections: on an open one,
+ * a frozen or unreachable host would otherwise hang the request instead of showing ORG-DB-503.
  */
-export async function ping(db: Sql = sql(), timeoutMs = PING_MS): Promise<boolean> {
+export async function within<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), timeoutMs);
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error("database did not answer in time"), { code: "TIMEOUT" })), ms);
   });
   try {
-    return await Promise.race([db`select 1`.then(() => true), timeout]);
-  } catch {
-    return false;
+    return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** True when the database answers a trivial query in time. */
+export async function ping(db: Sql = sql(), timeoutMs = 3000): Promise<boolean> {
+  return within(db`select 1`.then(() => true), timeoutMs).catch(() => false);
 }
 
 export const MIGRATIONS_DIR = join(process.cwd(), "db", "migrations");
@@ -46,13 +47,14 @@ export async function migrate(db: Sql = sql(), dir: string = MIGRATIONS_DIR): Pr
   await db.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtext('orgroot_migrations'))`;
     await tx`create table if not exists orgroot_migrations (name text primary key, applied_at timestamptz not null default now())`;
+    await tx`alter table orgroot_migrations enable row level security`; // same reason as in 0001_init.sql
     const done = new Set((await tx<{ name: string }[]>`select name from orgroot_migrations`).map((r) => r.name));
     for (const f of files) {
       if (done.has(f)) continue;
       try {
         await tx.unsafe(readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, f), "utf8"));
       } catch (err) {
-        throw Object.assign(err as object, { file: f }); // the configuration error page names the file
+        throw Object.assign(err as object, { migration: f }); // named on the configuration error page; not "file", which Postgres errors already use
       }
       await tx`insert into orgroot_migrations (name) values (${f})`;
       applied.push(f);

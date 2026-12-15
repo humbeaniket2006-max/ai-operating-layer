@@ -1,17 +1,13 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, MIGRATIONS_DIR, ping } from "../lib/db";
 import { runStartupChecks } from "../lib/env";
+import { opts, testDb, url } from "./pg";
 
-// Needs a disposable Postgres server. Each run creates its own databases (extensions such as ltree are
-// per database, so sharing one would let runs interfere) and drops them afterwards.
-const url = process.env.ORGROOT_TEST_DATABASE_URL;
-// CI provides a postgres service (.github/workflows/ci.yml); there these tests must run, never skip.
-if (process.env.CI && !url) throw new Error("ORGROOT_TEST_DATABASE_URL is required in CI");
-const opts = { max: 1, onnotice: () => {} } as const;
 
 describe("ping", () => {
   it("answers false when the database accepts the query but never replies", async () => {
@@ -21,26 +17,19 @@ describe("ping", () => {
 });
 
 describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
-  const admin = postgres(url!, opts);
-  const names = { main: `orgroot_t_${process.pid}_a`, bad: `orgroot_t_${process.pid}_b` };
-  const dbUrl = (name: string) => {
-    const u = new URL(url!);
-    u.pathname = `/${name}`;
-    return u.toString();
-  };
+  let main: Awaited<ReturnType<typeof testDb>>;
+  let other: Awaited<ReturnType<typeof testDb>>;
   let db: postgres.Sql;
+  const envFor = (databaseUrl: string) => ({ ORGROOT_PUBLIC_URL: "http://localhost:3000", DATABASE_URL: databaseUrl, ORGROOT_SECRET: "x".repeat(48), ORGROOT_ADMIN_PASSWORD: "correct horse battery" });
 
   beforeAll(async () => {
-    for (const n of Object.values(names)) {
-      await admin.unsafe(`drop database if exists ${n}`);
-      await admin.unsafe(`create database ${n}`);
-    }
-    db = postgres(dbUrl(names.main), opts);
+    main = await testDb("a");
+    other = await testDb("b");
+    db = main.db;
   });
   afterAll(async () => {
-    await db?.end();
-    for (const n of Object.values(names)) await admin.unsafe(`drop database if exists ${n} with (force)`);
-    await admin.end();
+    await main?.drop();
+    await other?.drop();
   });
 
   it("ping answers", async () => expect(await ping(db)).toBe(true));
@@ -52,29 +41,103 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
     expect(ext).toBeTruthy();
   });
 
+  it("the migration file itself starts with the extension and runs twice without error", async () => {
+    const file = readFileSync(join(MIGRATIONS_DIR, "0001_init.sql"), "utf8");
+    expect(file.startsWith("create extension if not exists ltree;")).toBe(true);
+    await db.unsafe(file); // migrate() already ran it once above
+    await db.unsafe(file);
+    const tables = await db<{ t: string; rls: boolean }[]>`select relname as t, relrowsecurity as rls from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1`;
+    expect(tables.map((r) => r.t)).toEqual(["cost_buckets", "cost_sources", "findings", "machines", "orgroot_migrations", "scans", "teams"]);
+    expect(tables.every((r) => r.rls)).toBe(true);
+  });
+
+  it("the latest scan per machine uses its index", async () => {
+    const plan = await db.begin(async (tx) => {
+      await tx`set local enable_seqscan = off`;
+      return tx`explain select id from scans where machine_id = 1 order by received_at desc, id desc limit 1`;
+    });
+    expect(JSON.stringify(plan)).toContain("scans_machine_latest");
+    expect(JSON.stringify(plan)).not.toContain("Sort");
+  });
+
+  // As on managed Postgres (Supabase, RDS): the app's role owns the database but is not a superuser.
+  it("needs no superuser: an ordinary owner role migrates, reads its rows, and other roles see none", async () => {
+    const id = `${process.pid}`;
+    const pw = randomBytes(16).toString("hex");
+    const { admin } = other;
+    const as = (user: string) => {
+      const u = new URL(url!);
+      u.username = user;
+      u.password = pw;
+      u.pathname = `/orgroot_t_${id}_own`;
+      return postgres(u.toString(), opts);
+    };
+    await admin.unsafe(`create role orgroot_own_${id} login nosuperuser nocreatedb nocreaterole nobypassrls password '${pw}'`);
+    await admin.unsafe(`create role orgroot_api_${id} login nosuperuser password '${pw}'`);
+    await admin.unsafe(`create database orgroot_t_${id}_own owner orgroot_own_${id}`);
+    const owner = as(`orgroot_own_${id}`);
+    const api = as(`orgroot_api_${id}`);
+    try {
+      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual(["0001_init.sql"]);
+      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual([]);
+      await owner`insert into teams (path, name) values ('growth', 'Growth')`;
+      expect(await owner`select name from teams`).toHaveLength(1);
+      // Even with every privilege granted, as hosted HTTP APIs do for their public roles.
+      await owner.unsafe(`grant all on all tables in schema public to orgroot_api_${id}`);
+      expect(await api`select name from teams`).toHaveLength(0);
+      await expect(api`insert into teams (path, name) values ('x', 'x')`).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await owner.end();
+      await api.end();
+      await admin.unsafe(`drop database if exists orgroot_t_${id}_own with (force)`);
+      await admin.unsafe(`drop role orgroot_own_${id}`);
+      await admin.unsafe(`drop role orgroot_api_${id}`);
+    }
+  });
+
+  it("a role without rights gets the code for what it lacks: ORG-CFG-005 for tables, not ltree", async () => {
+    const role = `orgroot_weak_${process.pid}`;
+    const pw = randomBytes(16).toString("hex");
+    const weak = await testDb("weak");
+    await weak.admin.unsafe(`create role ${role} login nosuperuser password '${pw}'`);
+    await weak.db`revoke create on schema public from public`; // the default since Postgres 15
+    const u = new URL(weak.url);
+    u.username = role;
+    u.password = pw;
+    try {
+      expect(await runStartupChecks(envFor(u.toString()))).toEqual([
+        { code: "ORG-CFG-005", subject: "db/migrations", problem: "Migration failed (SQLSTATE 42501)", fix: "Use a role that owns the database, or grant it CREATE on schema public" },
+      ]);
+      await weak.db.unsafe(`grant create on schema public to ${role}`);
+      expect((await runStartupChecks(envFor(u.toString()))).map((p) => p.code)).toEqual(["ORG-CFG-004"]); // now only CREATE on the database is missing
+    } finally {
+      const { admin } = weak;
+      await weak.db.end();
+      await admin.unsafe(`drop database ${weak.name} with (force)`);
+      await admin.unsafe(`drop role ${role}`);
+      await admin.end();
+    }
+  });
+
   it("startup checks pass on a reachable database with ltree", async () => {
-    const env = { ORGROOT_PUBLIC_URL: "http://localhost:3000", DATABASE_URL: dbUrl(names.main), ORGROOT_SECRET: "x".repeat(48), ORGROOT_ADMIN_PASSWORD: "correct horse battery" };
-    expect(await runStartupChecks(env)).toEqual([]);
+    expect(await runStartupChecks(envFor(main.url))).toEqual([]);
   });
 
   it("reports ORG-CFG-004 when ltree disappears after migrations were recorded", async () => {
-    await db`drop extension ltree`;
-    const env = { ORGROOT_PUBLIC_URL: "http://localhost:3000", DATABASE_URL: dbUrl(names.main), ORGROOT_SECRET: "x".repeat(48), ORGROOT_ADMIN_PASSWORD: "correct horse battery" };
-    expect((await runStartupChecks(env)).map((p) => p.code)).toEqual(["ORG-CFG-004"]);
-    await db`create extension ltree`;
+    await db`drop extension ltree cascade`;
+    expect((await runStartupChecks(envFor(main.url))).map((p) => p.code)).toEqual(["ORG-CFG-004"]);
   });
 
   it("rolls back a failing migration completely and names its file", async () => {
     const dir = mkdtempSync(join(fileURLToPath(new URL(".tmp/", import.meta.url)), "mig-"));
-    const bad = postgres(dbUrl(names.bad), opts);
+    const bad = other.db;
     try {
       writeFileSync(join(dir, "0001_ok.sql"), "create table a (id int);");
       writeFileSync(join(dir, "0002_bad.sql"), "create table b (id int); select nope;");
-      await expect(migrate(bad, dir)).rejects.toMatchObject({ file: "0002_bad.sql", code: "42703" });
+      await expect(migrate(bad, dir)).rejects.toMatchObject({ migration: "0002_bad.sql", code: "42703" });
       const [t] = await bad`select to_regclass('a') as a, to_regclass('orgroot_migrations') as m`;
       expect(t).toEqual({ a: null, m: null });
     } finally {
-      await bad.end();
       rmSync(dir, { recursive: true, force: true });
     }
   });

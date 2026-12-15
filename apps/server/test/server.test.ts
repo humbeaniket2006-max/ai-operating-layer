@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testDb, url as dbUrl } from "./pg";
 
 // Boots the built standalone server (as in the Docker image), bound to 127.0.0.1 while the public URL
 // says localhost. `pnpm test` runs `next build` first, so the build is always there.
@@ -109,8 +110,6 @@ describe("built server in configuration-error mode, bound to 127.0.0.1", () => {
   });
 });
 
-const dbUrl = process.env.ORGROOT_TEST_DATABASE_URL;
-if (process.env.CI && !dbUrl) throw new Error("ORGROOT_TEST_DATABASE_URL is required in CI");
 
 // The proxy's redirects only fail inside Next.js's adapter (a relative Location threw ERR_INVALID_URL and
 // every signed-out page answered 500), so the sign-in flow is checked on the built server too.
@@ -119,8 +118,10 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
   let base = "";
   let log = "";
   const SECRET = "VALUE-" + "k".repeat(48);
+  let database: Awaited<ReturnType<typeof testDb>>;
 
   beforeAll(async () => {
+    database = await testDb("server");
     const port = await freePort();
     base = `http://127.0.0.1:${port}`;
     const env: NodeJS.ProcessEnv = {
@@ -130,7 +131,7 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
       ORGROOT_PUBLIC_URL: `http://localhost:${port}`,
-      DATABASE_URL: dbUrl,
+      DATABASE_URL: database.url,
       ORGROOT_SECRET: SECRET,
       ORGROOT_ADMIN_PASSWORD: PASSWORD,
     };
@@ -144,8 +145,9 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     }
   }, 20_000);
 
-  afterAll(() => {
+  afterAll(async () => {
     child?.kill();
+    await database?.drop();
   });
 
   const go = (path: string, init?: RequestInit) => fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(5000), redirect: "manual" });
@@ -178,6 +180,33 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     const out = await go("/api/session", { method: "POST", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: "intent=logout" });
     expect(out.status).toBe(303);
     expect(out.headers.get("set-cookie")).toMatch(/^orgroot_session=; .*Max-Age=0/);
+  });
+
+  it("connects a machine end to end: token, upload, row on Machines, revoke", async () => {
+    const cookie = (await signIn(PASSWORD)).headers.get("set-cookie")!.split(";")[0]!;
+    const json = { cookie, origin: base, "content-type": "application/json" };
+    expect((await go("/api/machines", { method: "POST", headers: { origin: base }, body: "{}" })).status).toBe(401);
+    const made = await go("/api/machines", { method: "POST", headers: json, body: JSON.stringify({ name: "build-runner", teamId: null }) });
+    expect(made.status).toBe(201);
+    const { id, token } = (await made.json()) as { id: string; token: string };
+    expect(token).toMatch(/^orgr_mt_[0-9A-Za-z]{43}$/);
+    const page = async () => (await (await go("/machines", { headers: { cookie } })).text()).replaceAll("<!-- -->", "");
+    expect(await page()).toContain("Waiting for first scan");
+    expect(await page()).not.toContain(token);
+
+    // No session cookie: the proxy lets /api/v1/* through and the token decides.
+    const upload = (t: string) => go("/api/v1/scans", { method: "POST", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: readFileSync(new URL("fixtures/doctor-report.json", import.meta.url)) });
+    const r = await upload(token);
+    expect(r.status).toBe(201);
+    expect(await r.json()).toMatchObject({ grade: 0, findings: 17 });
+    expect(await page()).toContain("Grade 0 · 17 findings");
+    expect((await go("/", { headers: { cookie } })).headers.get("location")).toBe("/machines");
+
+    expect((await go(`/api/machines?id=${id}`, { method: "DELETE", headers: { cookie, origin: "https://evil.example" } })).status).toBe(403);
+    expect((await go(`/api/machines?id=${id}`, { method: "DELETE", headers: { cookie, origin: base } })).status).toBe(204);
+    expect((await upload(token)).status).toBe(401);
+    expect(await page()).toContain("Token revoked. Uploads are refused.");
+    expect(log).not.toContain(token);
   });
 
   it("shows the lock alert to the locked address only, with or without ?locked=1", async () => {

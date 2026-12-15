@@ -7,6 +7,16 @@
   "bin": {
     "orgroot": "dist/cli.js"
   },
+  "exports": {
+    "./report": {
+      "types": "./dist/scan.d.ts",
+      "default": "./dist/scan.js"
+    },
+    "./secrets": {
+      "types": "./dist/checks/plaintext-secret.d.ts",
+      "default": "./dist/checks/plaintext-secret.js"
+    }
+  },
   "engines": {
     "node": ">=22"
   },

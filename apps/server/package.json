@@ -16,6 +16,7 @@
     "test": "next build && vitest run"
   },
   "dependencies": {
+    "@orgroot/doctor": "workspace:*",
     "geist": "1.10.0",
     "next": "16.5.1",
     "postgres": "4.3.0",

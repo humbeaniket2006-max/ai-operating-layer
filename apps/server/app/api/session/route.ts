@@ -1,4 +1,5 @@
 import { env } from "../../../lib/env";
+import { readLimited, sameOrigin } from "../../../lib/http";
 import { clientIp, loginLimiter, passwordMatches, sessionCookie, signSession } from "../../../lib/session";
 
 export const dynamic = "force-dynamic";
@@ -15,45 +16,11 @@ function serialize(value: string, maxAge: number): string {
 }
 
 /**
- * Cross-site form posts are refused: Origin must be the public URL, or name the Host the browser sent.
- * (request.url is not used: Next.js rewrites loopback hosts such as 127.0.0.1 to "localhost" in it.)
- */
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (origin === null) return true; // non-browser clients; SameSite=Strict still protects the cookie
-  if (origin === new URL(env().ORGROOT_PUBLIC_URL).origin) return true;
-  try {
-    return new URL(origin).host === request.headers.get("host");
-  } catch {
-    return false; // "null" or malformed
-  }
-}
-
-/** Read at most `max` bytes of the body; null if it is longer. Works with or without Content-Length. */
-async function readLimited(request: Request, max: number): Promise<string | null> {
-  if (!request.body) return "";
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-/**
  * POST /api/session: sign in (form field "password") or sign out (intent=logout).
  * Results go back to /login as query flags; the password is never echoed or logged.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!sameOrigin(request)) return new Response("Cross-site request refused.", { status: 403 });
+  if (!sameOrigin(request, env().ORGROOT_PUBLIC_URL)) return new Response("Cross-site request refused.", { status: 403 });
   const body = await readLimited(request, MAX_BODY);
   if (body === null) return new Response("Request too large.", { status: 413 });
   const form = new URLSearchParams(body); // the login and sign-out forms post application/x-www-form-urlencoded

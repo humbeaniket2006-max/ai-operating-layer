@@ -36,6 +36,7 @@ describe("cli end to end", () => {
     expect(err).toBe("");
     expect(code).toBe(1);
     const r = JSON.parse(out);
+    expect(r.version).toMatch(/^\d+\.\d+\.\d+/);
     expect(Object.keys(r.scores).sort()).toEqual(["auth", "cost", "headline", "reliability", "security"]);
     expect(r.servers).toHaveLength(13);
     for (const f of r.findings)
@@ -151,7 +152,7 @@ describe("built CLI", () => {
     expect(r.stderr).toBe("");
     expect(r.status).toBe(1); // fixture has critical findings
     const out = JSON.parse(r.stdout);
-    expect(Object.keys(out).sort()).toEqual(["errors", "files", "findings", "scores", "servers"]);
+    expect(Object.keys(out).sort()).toEqual(["errors", "files", "findings", "scores", "servers", "version"]);
     expect(out.servers).toHaveLength(13);
     for (const f of out.findings)
       expect(Object.keys(f).sort()).toEqual(["category", "checkId", "client", "fixHint", "message", "server", "severity", "sourceFile"]);

@@ -1,0 +1,333 @@
+{
+  "version": "0.0.0",
+  "scores": {
+    "security": 70,
+    "cost": 90,
+    "auth": 0,
+    "reliability": 86,
+    "headline": 0
+  },
+  "findings": [
+    {
+      "checkId": "plaintext-secret",
+      "severity": "critical",
+      "category": "auth",
+      "server": "openai",
+      "client": "claude-code",
+      "sourceFile": "/home/dev/.claude.json",
+      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
+    },
+    {
+      "checkId": "plaintext-secret",
+      "severity": "critical",
+      "category": "auth",
+      "server": "remote",
+      "client": "claude-desktop",
+      "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
+      "message": "Literal secret in url password (FAKE****).",
+      "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
+    },
+    {
+      "checkId": "plaintext-secret",
+      "severity": "critical",
+      "category": "auth",
+      "server": "remote",
+      "client": "claude-desktop",
+      "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
+      "message": "Literal secret in url parameter token (FAKE****).",
+      "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
+    },
+    {
+      "checkId": "plaintext-secret",
+      "severity": "critical",
+      "category": "auth",
+      "server": "openai",
+      "client": "cursor",
+      "sourceFile": "/home/dev/.cursor/mcp.json",
+      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
+    },
+    {
+      "checkId": "plaintext-secret",
+      "severity": "critical",
+      "category": "auth",
+      "server": "openai-dev",
+      "client": "cursor",
+      "sourceFile": "/work/app/.cursor/mcp.json",
+      "message": "Literal secret in env OPENAI_API_KEY (sk-F****).",
+      "fixHint": "Move the value to an environment variable or secret store and reference it (for example ${GITHUB_TOKEN}), then rotate the exposed secret."
+    },
+    {
+      "checkId": "broad-fs-root",
+      "severity": "high",
+      "category": "security",
+      "server": "file-system",
+      "client": "cursor",
+      "sourceFile": "/home/dev/.cursor/mcp.json",
+      "message": "Args grant access to a filesystem root or the whole home folder (/).",
+      "fixHint": "Pass only the project folders the server needs."
+    },
+    {
+      "checkId": "insecure-remote",
+      "severity": "high",
+      "category": "auth",
+      "server": "legacy",
+      "client": "windsurf",
+      "sourceFile": "/home/dev/.codeium/windsurf/mcp_config.json",
+      "message": "Remote server uses plain http:// (10.0.0.5).",
+      "fixHint": "Use an https:// URL. Plain http:// is acceptable only for localhost or 127.0.0.1."
+    },
+    {
+      "checkId": "shell-chaining",
+      "severity": "high",
+      "category": "security",
+      "server": "shell",
+      "client": "vscode",
+      "sourceFile": "/work/app/.vscode/mcp.json",
+      "message": "Server runs through a shell (sh with a command string). [deprecated VS Code format]",
+      "fixHint": "Call the server executable directly with command and args, without a shell or chaining characters."
+    },
+    {
+      "checkId": "typosquat",
+      "severity": "high",
+      "category": "security",
+      "server": "file-system",
+      "client": "cursor",
+      "sourceFile": "/home/dev/.cursor/mcp.json",
+      "message": "Package @modelcontextprotocol/server-filesytem is one or two edits away from the known server @modelcontextprotocol/server-filesystem.",
+      "fixHint": "Check the package name and publisher against the official source. Use the exact official package name."
+    },
+    {
+      "checkId": "duplicate-server",
+      "severity": "medium",
+      "category": "cost",
+      "server": "openai",
+      "client": "cursor",
+      "sourceFile": "/home/dev/.cursor/mcp.json",
+      "message": "Same server is also registered as openai-dev (cursor).",
+      "fixHint": "Keep one entry and remove the duplicates."
+    },
+    {
+      "checkId": "duplicate-server",
+      "severity": "medium",
+      "category": "cost",
+      "server": "openai-dev",
+      "client": "cursor",
+      "sourceFile": "/work/app/.cursor/mcp.json",
+      "message": "Same server is also registered as openai (cursor).",
+      "fixHint": "Keep one entry and remove the duplicates."
+    },
+    {
+      "checkId": "shared-secret",
+      "severity": "medium",
+      "category": "auth",
+      "server": "openai",
+      "client": "cursor",
+      "sourceFile": "/home/dev/.cursor/mcp.json",
+      "message": "Secret in env OPENAI_API_KEY is also used in 1 other config(s) loaded together with this one.",
+      "fixHint": "Use a separate, least-privilege credential per client or project, stored outside the config."
+    },
+    {
+      "checkId": "shared-secret",
+      "severity": "medium",
+      "category": "auth",
+      "server": "openai-dev",
+      "client": "cursor",
+      "sourceFile": "/work/app/.cursor/mcp.json",
+      "message": "Secret in env OPENAI_API_KEY is also used in 1 other config(s) loaded together with this one.",
+      "fixHint": "Use a separate, least-privilege credential per client or project, stored outside the config."
+    },
+    {
+      "checkId": "unpinned-package",
+      "severity": "medium",
+      "category": "reliability",
+      "server": "time",
+      "client": "codex",
+      "sourceFile": "/home/dev/.codex/config.toml",
+      "message": "uvx runs mcp-server-time without a pinned version.",
+      "fixHint": "Pin an exact version, for example npx -y some-mcp-server@1.2.3 or uvx some-mcp-server==1.2.3, and update it on purpose."
+    },
+    {
+      "checkId": "unpinned-package",
+      "severity": "medium",
+      "category": "reliability",
+      "server": "playwright",
+      "client": "vscode",
+      "sourceFile": "/home/dev/.copilot/mcp-config.json",
+      "message": "npx runs @playwright/mcp without a pinned version (latest).",
+      "fixHint": "Pin an exact version, for example npx -y some-mcp-server@1.2.3 or uvx some-mcp-server==1.2.3, and update it on purpose."
+    },
+    {
+      "checkId": "version-drift",
+      "severity": "low",
+      "category": "reliability",
+      "server": "github",
+      "client": "claude-code",
+      "sourceFile": "/home/dev/.claude.json",
+      "message": "@modelcontextprotocol/server-github@0.6.2 here, but other configs pin 0.5.0.",
+      "fixHint": "Pin the same version everywhere, or remove the stale entry."
+    },
+    {
+      "checkId": "version-drift",
+      "severity": "low",
+      "category": "reliability",
+      "server": "github",
+      "client": "claude-desktop",
+      "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
+      "message": "@modelcontextprotocol/server-github@0.5.0 here, but other configs pin 0.6.2.",
+      "fixHint": "Pin the same version everywhere, or remove the stale entry."
+    }
+  ],
+  "servers": [
+    {
+      "name": "openai",
+      "client": "claude-code",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.claude.json"
+    },
+    {
+      "name": "github",
+      "client": "claude-code",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.claude.json"
+    },
+    {
+      "name": "memory",
+      "client": "claude-code+vscode",
+      "scope": "project",
+      "transport": "stdio",
+      "sourceFile": "/work/app/.mcp.json"
+    },
+    {
+      "name": "github",
+      "client": "claude-desktop",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json"
+    },
+    {
+      "name": "remote",
+      "client": "claude-desktop",
+      "scope": "global",
+      "transport": "sse",
+      "sourceFile": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json"
+    },
+    {
+      "name": "openai",
+      "client": "cursor",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.cursor/mcp.json"
+    },
+    {
+      "name": "file-system",
+      "client": "cursor",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.cursor/mcp.json"
+    },
+    {
+      "name": "local-dev",
+      "client": "cursor",
+      "scope": "project",
+      "transport": "http",
+      "sourceFile": "/work/app/.cursor/mcp.json"
+    },
+    {
+      "name": "openai-dev",
+      "client": "cursor",
+      "scope": "project",
+      "transport": "stdio",
+      "sourceFile": "/work/app/.cursor/mcp.json"
+    },
+    {
+      "name": "time",
+      "client": "codex",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.codex/config.toml"
+    },
+    {
+      "name": "playwright",
+      "client": "vscode",
+      "scope": "global",
+      "transport": "stdio",
+      "sourceFile": "/home/dev/.copilot/mcp-config.json"
+    },
+    {
+      "name": "shell",
+      "client": "vscode",
+      "scope": "project",
+      "transport": "stdio",
+      "sourceFile": "/work/app/.vscode/mcp.json"
+    },
+    {
+      "name": "legacy",
+      "client": "windsurf",
+      "scope": "global",
+      "transport": "http",
+      "sourceFile": "/home/dev/.codeium/windsurf/mcp_config.json"
+    }
+  ],
+  "files": [
+    {
+      "path": "/home/dev/.claude.json",
+      "client": "claude-code",
+      "scope": "global",
+      "status": "read"
+    },
+    {
+      "path": "/work/app/.mcp.json",
+      "client": "claude-code+vscode",
+      "scope": "project",
+      "status": "read"
+    },
+    {
+      "path": "/home/dev/Library/Application Support/Claude/claude_desktop_config.json",
+      "client": "claude-desktop",
+      "scope": "global",
+      "status": "read"
+    },
+    {
+      "path": "/home/dev/.cursor/mcp.json",
+      "client": "cursor",
+      "scope": "global",
+      "status": "read"
+    },
+    {
+      "path": "/work/app/.cursor/mcp.json",
+      "client": "cursor",
+      "scope": "project",
+      "status": "read"
+    },
+    {
+      "path": "/home/dev/.codex/config.toml",
+      "client": "codex",
+      "scope": "global",
+      "status": "read"
+    },
+    {
+      "path": "/home/dev/.copilot/mcp-config.json",
+      "client": "vscode",
+      "scope": "global",
+      "status": "read"
+    },
+    {
+      "path": "/work/app/.vscode/mcp.json",
+      "client": "vscode",
+      "scope": "project",
+      "status": "read",
+      "note": "deprecated VS Code format"
+    },
+    {
+      "path": "/home/dev/.codeium/windsurf/mcp_config.json",
+      "client": "windsurf",
+      "scope": "global",
+      "status": "read"
+    }
+  ],
+  "errors": []
+}

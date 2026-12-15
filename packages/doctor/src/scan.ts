@@ -24,6 +24,9 @@ export const checks = [
 const RULES_DIR = new URL(import.meta.url.endsWith(".ts") ? "../../../rules/" : "./rules/", import.meta.url);
 const readJson = (file: string): unknown => JSON.parse(readFileSync(fileURLToPath(new URL(file, RULES_DIR)), "utf8"));
 
+// package.json sits one level above both src/ and dist/.
+export const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
 const SEVERITIES = ["critical", "high", "medium", "low"];
 const CATEGORIES = ["security", "cost", "auth", "reliability"];
 
@@ -45,6 +48,8 @@ export function loadKnownServers(): CheckContext["knownServers"] {
 }
 
 export interface Report {
+  /** Doctor version that produced the report. */
+  version: string;
   scores: Scores;
   findings: Finding[];
   servers: Pick<Server, "name" | "client" | "scope" | "transport" | "sourceFile">[];
@@ -81,6 +86,7 @@ export async function scan(e: ScanEnv, allowlist?: AllowEntry[]): Promise<Report
   }
   findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || a.checkId.localeCompare(b.checkId));
   return {
+    version: VERSION,
     scores: score(findings),
     findings,
     servers: norm.servers.map(({ name, client, scope, transport, sourceFile }) => ({ name, client, scope, transport, sourceFile })),

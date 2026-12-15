@@ -1,10 +1,15 @@
+import { redirect } from "next/navigation";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { sql, within } from "../../lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Overview (design/screens/overview.html). Machines and scans arrive in Phase 4; until then the empty state is the true state. */
-export default function OverviewPage() {
+/** Overview (design/screens/overview.html): the empty state, until a machine exists. */
+export default async function OverviewPage() {
+  // shortcut: with machines connected this goes to Machines, so it never claims there are none; Phase 6 builds the real Overview
+  const [any] = await within(sql()`select 1 from machines limit 1`, 3000).catch(() => []);
+  if (any) redirect("/machines");
   return (
     <>
       <div className="head">

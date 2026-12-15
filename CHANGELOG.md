@@ -12,6 +12,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `orgroot doctor`: read-only scan of MCP configs for Claude Code, Claude Desktop, Cursor,
   Codex, VS Code and Windsurf, with 10 static checks and Security, Cost, Auth and Reliability
   scores. Flags: `--json`, `--allowlist <file>`.
+- `--json` reports include the Doctor `version`.
 - Allowlist entries match on name and package, or name and URL.
 - Check metadata in `rules/`, with a source URL for every known server.
 - Static security audit of Doctor in `docs/security/doctor-static-audit.md`.
@@ -34,6 +35,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     5 wrong attempts from one address, sign-out, and refusal of cross-site posts.
   - Error placements from the design kit: global and page banners, panel errors with retry
     and request ID, row status and toasts.
+  - Machines page: create a machine token (shown once, stored only as a hash), see each
+    machine's status, and revoke its token.
+  - `POST /api/v1/scans`: takes Doctor's `--json` report with a machine token. Reports over
+    256 KB, in an unknown format or holding an unmasked secret are refused and not stored;
+    60 uploads per hour per machine.
+  - Database schema for teams, machines, scans, findings and cost. Runs on PostgreSQL 13+
+    with the `ltree` extension, without superuser rights, with row level security on.
   - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with
     Postgres 16.
 
@@ -46,6 +54,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Server: the sidebar no longer says "All systems working" while the database is down.
 - Server: the sign-in lock alert follows the real lock, so it is gone once the lock ends.
 - Server: the configuration error page uses Geist instead of the browser's default font.
+- Doctor: names that contain "sk-", such as `task-management-server`, are no longer reported
+  as secrets.
+- Server: a failed migration names the migration file and, when rights are missing, says which;
+  it could name a Postgres source file or blame the `ltree` extension.
 
 ### Changed
 

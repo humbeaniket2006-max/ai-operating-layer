@@ -53,6 +53,9 @@ describe("plaintext-secret", () => {
     expect(mask("short")).toBe("****");
     expect(mask("1234567")).toBe("****");
     expect(isLiteralSecret("X", FAKE.GHP)).toBe(true);
+    // Ordinary names that contain "sk-" are not keys; a key glued to other text still is.
+    for (const v of ["@acme/task-management-server", "Task-manager-for-everything", "disk-cleaner-mcp-server"]) expect(isLiteralSecret("X", v), v).toBe(false);
+    for (const v of [`k=${FAKE.SK}`, `%3D${FAKE.SK}`, `/${FAKE.SK}`]) expect(isLiteralSecret("X", v), v).toBe(true);
   });
 });
 
