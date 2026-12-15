@@ -9,3 +9,4 @@ next-env.d.ts
 apps/server/test/.tmp/
 .env
 *.tsbuildinfo
+.claude/settings.local.json

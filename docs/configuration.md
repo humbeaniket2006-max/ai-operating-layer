@@ -28,7 +28,7 @@ never edits configuration and never shows a key. Restart the server after a chan
 
 ## Postgres container
 
-Only `docker-compose.yml` uses these (untested). They must match `DATABASE_URL`.
+Only `docker-compose.yml` uses these. They must match `DATABASE_URL`.
 
 | Variable | Required | Purpose | Example |
 |---|---|---|---|

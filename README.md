@@ -110,11 +110,11 @@ Security, Cost, Auth and Reliability each start at 100. Each finding subtracts p
 
 Orgroot Server runs on your infrastructure. Keys live only in your `.env`; the dashboard never asks for them and never shows them.
 
-> **The Docker setup is untested.** It was written without Docker available, so neither the image nor `docker compose up` has been run yet. [Running from source](docs/self-hosting.md#run-from-source) has been tested.
+> The Docker setup is tested on amd64 (Intel, OrbStack) only; arm64 is untested. You can also [run from source](docs/self-hosting.md#run-from-source).
 
 ```bash
-cp .env.example .env     # fill in the 4 required values
-docker compose up -d     # untested: Postgres 16 + Orgroot Server on :3000
+cp .env.example .env     # fill in the 4 required values and the Postgres password
+docker compose up -d     # Postgres 16 + Orgroot Server on :3000
 ```
 
 Then open your URL, sign in with the admin password from `.env`, create a machine token on the Machines page, and on each machine run this in a clone built as in [Quick start](#quick-start):
@@ -171,7 +171,7 @@ flowchart LR
 | Module | What it does | Status |
 |---|---|---|
 | **Doctor** | Grades MCP setups on security, cost, auth and reliability | In preview |
-| **Orgroot Server** | Self-hosted dashboard for all machines and AI cost by team | In preview, Docker setup untested |
+| **Orgroot Server** | Self-hosted dashboard for all machines and AI cost by team | In preview |
 | **Brain** | Company context as cards on an org tree, served over MCP | Planned |
 | **Guard** | Notice-period access, leak detection, Safe Paste | Planned |
 | **Pulse** | Team progress and AI cost dashboards | Planned |

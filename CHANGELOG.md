@@ -63,6 +63,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Server: with Docker Compose, a secret or password left empty in `.env` took the comment next to it in
+  `.env.example` as its value, so the server started with a publicly known one. Such values now count as
+  missing, and the comments have moved to their own lines.
 - Server tests run from a fresh clone; they needed a folder that only existed after earlier runs.
 - Server: a machine over the upload limit shows when uploads are accepted again.
 - Server: `ORG-DB-503` from the API, and so in the CLI, no longer says it retries by itself.

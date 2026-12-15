@@ -63,8 +63,9 @@ export const ENV_VARS = {
 
 export type EnvName = keyof typeof ENV_VARS;
 
-// Empty values (KEY= in .env) count as unset.
-const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+// Empty values (KEY= in .env) count as unset. So does a bare comment: Docker Compose reads "KEY=  # text" as
+// the value "# text", and a comment from .env.example must never become the secret or the password.
+const blank = (v: unknown) => (typeof v === "string" && /^\s*(?:#\s.*)?$/.test(v) ? undefined : v);
 const optional = z.preprocess(blank, z.string().trim().optional());
 
 const schema = z.object({

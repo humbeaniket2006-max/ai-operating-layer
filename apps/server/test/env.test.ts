@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectionProblem, describeProblems, ENV_VARS, parseEnv, resetStartupForTests, runStartupChecks, startupProblems } from "../lib/env";
 
@@ -48,6 +49,20 @@ describe("parseEnv", () => {
   it("treats KEY= (empty) as missing", () => {
     const r = parseEnv({ ...valid, ORGROOT_SECRET: "" });
     expect(!r.ok && r.problems).toEqual([{ code: "ORG-CFG-001", subject: "ORGROOT_SECRET", problem: "Missing", fix: ENV_VARS.ORGROOT_SECRET.fix }]);
+  });
+
+  it("treats a comment read as a value (Docker Compose, KEY=  # text) as missing", () => {
+    const r = parseEnv({ ...valid, ORGROOT_SECRET: "# 32+ random bytes: openssl rand -base64 48", ORGROOT_ADMIN_PASSWORD: "# protects the dashboard; 12+ characters" });
+    expect(!r.ok && r.problems.map((p) => [p.subject, p.code])).toEqual([["ORGROOT_SECRET", "ORG-CFG-001"], ["ORGROOT_ADMIN_PASSWORD", "ORG-CFG-001"]]);
+    const keys = parseEnv({ ...valid, ANTHROPIC_ADMIN_KEY: "# sk-ant-admin01-... Console > Admin keys" });
+    expect(keys.ok && keys.env.ANTHROPIC_ADMIN_KEY).toBeUndefined();
+    expect(parseEnv({ ...valid, ORGROOT_ADMIN_PASSWORD: "#hash-first-password" }).ok).toBe(true);
+  });
+
+  it(".env.example has no comment after a value, and leaves the secret and password empty", () => {
+    const lines = readFileSync(new URL("../../../.env.example", import.meta.url), "utf8").split("\n").filter((l) => /^[A-Z_]+=/.test(l));
+    expect(lines.filter((l) => l.includes("#"))).toEqual([]);
+    expect(lines).toEqual(expect.arrayContaining(["ORGROOT_SECRET=", "ORGROOT_ADMIN_PASSWORD="]));
   });
 });
 

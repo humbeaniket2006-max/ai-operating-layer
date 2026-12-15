@@ -46,8 +46,4 @@ describe("docs match the code", () => {
       }
     }
   });
-
-  it("every docker command is marked untested until it has been run", () => {
-    for (const doc of DOCS) for (const line of read(doc).split("\n")) if (/^(?:git pull && )?docker /.test(line)) expect(line, doc).toContain("# untested");
-  });
 });

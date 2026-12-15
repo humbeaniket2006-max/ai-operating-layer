@@ -17,14 +17,16 @@ Keep `.env` out of version control and readable only by the account that runs th
 
 ## Run with Docker Compose
 
-**Untested:** Docker was not available when this was written. The image has not been built and these
-commands have not been run.
+Tested on amd64 (Intel, OrbStack) only; arm64 is untested. The first start builds the image.
 
 ```bash
-docker compose up -d        # untested
-docker compose ps           # untested: both containers should become healthy
-docker compose logs server  # untested
+docker compose up -d
+docker compose ps           # both containers should become healthy
+docker compose logs server
 ```
+
+After a change to `.env`, run `docker compose up -d` again. `docker compose restart` keeps the old values.
+In `.env`, keep comments on their own line: Compose reads `KEY=  # text` as the value `# text`.
 
 `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in `.env` must match the user, password and database
 in `DATABASE_URL`. Use only letters and digits in the database password, or percent-encode it in the URL.
@@ -105,10 +107,16 @@ Restore into an empty database, with Orgroot stopped:
 pg_restore --no-owner --dbname="$DATABASE_URL" orgroot.dump
 ```
 
-With Compose (**untested**):
+With Compose, back up and restore. The restore replaces what is in the database:
 
 ```bash
-docker compose exec -T db sh -c 'pg_dump --format=custom -U "$POSTGRES_USER" "$POSTGRES_DB"' > orgroot.dump   # untested
+docker compose exec -T db sh -c 'pg_dump --format=custom -U "$POSTGRES_USER" "$POSTGRES_DB"' > orgroot.dump
+```
+
+```bash
+docker compose stop server
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < orgroot.dump
+docker compose start server
 ```
 
 ## Upgrades
@@ -122,10 +130,10 @@ From source, pull and then repeat the steps in [Run from source](#run-from-sourc
 git pull
 ```
 
-With Compose (**untested**):
+With Compose:
 
 ```bash
-git pull && docker compose up -d --build   # untested
+git pull && docker compose up -d --build
 ```
 
 ## Rotate secrets
