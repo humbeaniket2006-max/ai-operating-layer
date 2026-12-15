@@ -68,7 +68,7 @@ describe("Machines page (design/screens/machines.html)", () => {
     const out = await page();
     expect(out).toContain("6 tokens · 1 waiting");
     expect(out).toContain('<option value="1">Growth</option>');
-    const rows = [...out.matchAll(/<tr(?: class="(\w+)")?><td class="mono">(\S+?)<\/td><td>(.*?)<\/td><td>(.*?)<\/td><td class="num">(.*?)<\/td>(.*?)<\/tr>/g)].map(([, cls, name, team, status, last, action]) =>
+    const rows = [...out.matchAll(/<tr(?: class="(\w+)")?><td class="mono"><a href="\/machines\/\d+">(\S+?)<\/a><\/td><td>(.*?)<\/td><td>(.*?)<\/td><td class="num">(.*?)<\/td>(.*?)<\/tr>/g)].map(([, cls, name, team, status, last, action]) =>
       [name, cls ?? "", team, status!.replace(/<[^>]+>/g, ""), last, action!.includes("Revoke token for") && action!.includes('class="btn danger sm"')]);
     expect(rows).toEqual([
       ["new-macbook", "", "Growth", "Waiting for first scan", "–", true],

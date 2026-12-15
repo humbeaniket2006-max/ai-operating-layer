@@ -52,6 +52,13 @@ export const ENV_VARS = {
     fix: "Set a whole number of hours from 1 to 168, or remove it to use 6",
     example: "6",
   },
+  ORGROOT_SCAN_RETENTION_DAYS: {
+    required: false,
+    purpose: "How long scans are kept, in days; 0 keeps them forever (default 90)",
+    rule: "Not 0 or a whole number from 7 to 3650",
+    fix: "Set 0 to keep scans forever, or a whole number of days from 7 to 3650",
+    example: "90",
+  },
 } as const;
 
 export type EnvName = keyof typeof ENV_VARS;
@@ -68,6 +75,8 @@ const schema = z.object({
   ANTHROPIC_ADMIN_KEY: optional,
   OPENAI_ADMIN_KEY: optional,
   ORGROOT_COST_SYNC_HOURS: z.preprocess(blank, z.coerce.number().int().min(1).max(168).default(6)),
+  // At least 7 days, the time after which a machine counts as not seen: shorter would delete scans still in use.
+  ORGROOT_SCAN_RETENTION_DAYS: z.preprocess(blank, z.coerce.number().int().refine((n) => n === 0 || (n >= 7 && n <= 3650)).default(90)),
 });
 
 export type Env = z.infer<typeof schema>;

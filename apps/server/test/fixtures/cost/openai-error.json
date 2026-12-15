@@ -1,0 +1,8 @@
+{
+  "error": {
+    "message": "BODY-TEXT that must not be shown or logged",
+    "type": "provider_error",
+    "param": null,
+    "code": null
+  }
+}

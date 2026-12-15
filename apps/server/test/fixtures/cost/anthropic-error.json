@@ -1,0 +1,8 @@
+{
+  "type": "error",
+  "error": {
+    "type": "provider_error",
+    "message": "BODY-TEXT that must not be shown or logged"
+  },
+  "request_id": "req_FAKE"
+}

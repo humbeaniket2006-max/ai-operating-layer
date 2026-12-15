@@ -45,4 +45,9 @@ export async function revokeMachine(id: string, db: Sql = sql()): Promise<boolea
   return (await db`update machines set revoked_at = now() where id = ${id} and revoked_at is null`).count === 1;
 }
 
+/** Move a machine to a team, or to none. False when there is no such machine. */
+export async function setTeam(id: string, teamId: string | null, db: Sql = sql()): Promise<boolean> {
+  return (await db`update machines set team_id = ${teamId} where id = ${id}`).count === 1;
+}
+
 export const listTeams = (db: Sql = sql()) => db<{ id: string; name: string }[]>`select id, name from teams order by name, id`;

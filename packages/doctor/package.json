@@ -16,6 +16,7 @@
       "types": "./dist/scan.d.ts",
       "default": "./dist/scan.js"
     },
+    "./rules/*.json": "./dist/rules/*.json",
     "./secrets": {
       "types": "./dist/checks/plaintext-secret.d.ts",
       "default": "./dist/checks/plaintext-secret.js"

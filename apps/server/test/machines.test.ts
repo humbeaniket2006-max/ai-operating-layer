@@ -20,8 +20,8 @@ const machines = await import("../app/api/machines/route");
 
 const FIXTURE = readFileSync(new URL("fixtures/doctor-report.json", import.meta.url), "utf8");
 const report = () => JSON.parse(FIXTURE);
-/** The fixture as the server keeps it. */
-const stored = () => JSON.parse(FIXTURE.replaceAll("/home/dev/", "~/"));
+/** The fixture as the server keeps it: "~" for the home folder, and no character of a masked secret. */
+const stored = () => JSON.parse(FIXTURE.replaceAll("/home/dev/", "~/").replace(/, [^,]{4}\*{4}\)/g, " ****)"));
 
 describe("machine tokens", () => {
   it("are orgr_mt_ plus 32 random bytes in fixed-length base62", () => {
@@ -196,6 +196,16 @@ describe.skipIf(!url)("machines and ingest on Postgres (needs ORGROOT_TEST_DATAB
     expect(kept.files[0].path).toBe("~/.claude.json");
     expect(kept.errors).toEqual(["failed in ~/x"]);
     expect(JSON.stringify(kept)).not.toMatch(/alice|\/Users\/|\/home\//);
+  });
+
+  it("keeps only the type of a masked secret, whatever form the client sends", async () => {
+    const { token } = await made();
+    const r = report();
+    const sent = ["(sk-F****)", "(****)", "(secret, ****)", "(GitHub token, ghp_****)", "(GitHub token ****)"];
+    sent.forEach((m, i) => (r.findings[i].message = `Literal secret in arg 1 ${m}.`));
+    expect((await upload(token, JSON.stringify(r))).status).toBe(201);
+    const [scan] = await db<{ report: ReturnType<typeof report> }[]>`select report from scans`;
+    expect(scan!.report.findings.slice(0, 5).map((f: { message: string }) => f.message.slice(24))).toEqual(["(****).", "(****).", "(secret ****).", "(GitHub token ****).", "(GitHub token ****)."]);
   });
 
   it("stores names with NUL and lone surrogates, which Postgres can't hold, as U+FFFD", async () => {

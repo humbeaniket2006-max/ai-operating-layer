@@ -8,13 +8,15 @@ export function Bar({ share, accent, thick }: { share: number; accent?: boolean;
   );
 }
 
-/** design/components.md › ColumnChart: one column per value, accent on the single item needing attention. */
-export function ColumnChart({ values, accentIndex, label, height }: { values: readonly number[]; accentIndex?: number; label: string; height?: number }) {
-  const max = Math.max(0, ...values);
+/**
+ * design/components.md › ColumnChart: one column per value, accent on the single item needing attention.
+ * Heights are a share of the highest value, or of `max` (100 for grades).
+ */
+export function ColumnChart({ values, accentIndex, label, height, max = Math.max(0, ...values) }: { values: readonly number[]; accentIndex?: number; label: string; height?: number; max?: number }) {
   return (
-    <div className="cols" role="img" aria-label={label} style={height ? { height } : undefined}>
+    <div className="cols" role="img" aria-label={label} style={{ height, gap: values.length > 31 ? 2 : undefined }}>
       {values.map((v, i) => (
-        <i key={i} className={i === accentIndex ? "accent" : undefined} style={{ height: `${max > 0 ? Number(((v / max) * 100).toFixed(2)) : 0}%` }} />
+        <i key={i} className={i === accentIndex ? "accent" : undefined} style={{ height: `${max > 0 ? Number((Math.max(0, v / max) * 100).toFixed(2)) : 0}%` }} />
       ))}
     </div>
   );

@@ -202,7 +202,7 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     expect(r.status).toBe(201);
     expect(await r.json()).toMatchObject({ grade: 0, findings: 17 });
     expect(await page()).toContain("Grade 0 · 17 findings");
-    expect((await go("/", { headers: { cookie } })).headers.get("location")).toBe("/machines");
+    expect((await go("/", { headers: { cookie } })).status).toBe(200); // Overview itself, no redirect to Machines
 
     expect((await go(`/api/machines?id=${id}`, { method: "DELETE", headers: { cookie, origin: "https://evil.example" } })).status).toBe(403);
     expect((await go(`/api/machines?id=${id}`, { method: "DELETE", headers: { cookie, origin: base } })).status).toBe(204);
@@ -268,7 +268,128 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     expect(await (await go("/login?locked=1", { headers: from("10.7.7.9") })).text()).not.toContain("ORG-AUTH-429");
   });
 
+  it("answers the new pages on a server without provider keys", async () => {
+    const cookie = (await signIn(PASSWORD)).headers.get("set-cookie")!.split(";")[0]!;
+    const [m] = await database.db<{ id: string }[]>`select id from machines where name = 'cli-laptop'`;
+    for (const [path, has] of [["/", "Org grade"], ["/findings", "open findings"], [`/machines/${m!.id}`, "Headline grade"], ["/cost", "AI cost is off"], ["/settings", "ORGROOT_SCAN_RETENTION_DAYS"]] as const) {
+      const r = await go(path, { headers: { cookie } });
+      expect(r.status, path).toBe(200);
+      expect((await r.text()).replaceAll("<!-- -->", ""), path).toContain(has);
+    }
+    expect((await go("/machines/999999", { headers: { cookie } })).status).toBe(404);
+    expect((await go("/findings")).status).toBe(307);
+  });
+
   it("never logs the password or the secret", () => {
     expect(log).not.toContain("VALUE");
+  });
+});
+
+// Dashboard end to end: the real CLI uploads, the server's own timer syncs cost, and the pages show both.
+// The providers are test/mock-providers.mjs, loaded into the server process: fixtures only, any other host fails.
+describe.skipIf(!dbUrl)("built server with provider keys: dashboard, findings, machine, cost, settings", () => {
+  const KEYS = { ANTHROPIC_ADMIN_KEY: "sk-ant-admin" + "01-VALUE-9f2c", OPENAI_ADMIN_KEY: "sk-admin-" + "VALUE-77aa" };
+  let child: ChildProcess;
+  let base = "";
+  let log = "";
+  let cookie = "";
+  let database: Awaited<ReturnType<typeof testDb>>;
+  const seen: string[] = []; // every response body
+
+  const go = async (path: string, init: RequestInit = {}) => {
+    const r = await fetch(`${base}${path}`, { ...init, headers: { cookie, origin: base, ...init.headers }, signal: AbortSignal.timeout(5000), redirect: "manual" });
+    const raw = await r.text();
+    seen.push(raw, JSON.stringify([...r.headers]));
+    return { status: r.status, raw, text: raw.replaceAll("<!-- -->", "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&") };
+  };
+  const send = (path: string, method: string, body: unknown) => go(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  beforeAll(async () => {
+    database = await testDb("e2e");
+    const port = await freePort();
+    base = `http://127.0.0.1:${port}`;
+    const env: NodeJS.ProcessEnv = {
+      PATH: process.env.PATH,
+      NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
+      PORT: String(port),
+      HOSTNAME: "127.0.0.1",
+      ORGROOT_PUBLIC_URL: `http://localhost:${port}`,
+      DATABASE_URL: database.url,
+      ORGROOT_SECRET: "VALUE-" + "k".repeat(48),
+      ORGROOT_ADMIN_PASSWORD: PASSWORD,
+      ...KEYS,
+      ORGROOT_SCAN_RETENTION_DAYS: "30",
+      NODE_OPTIONS: `--import=${new URL("mock-providers.mjs", import.meta.url).href}`,
+      ORGROOT_TEST_PROVIDER_STATUS: JSON.stringify({ openai: { status: 429, headers: { "retry-after": "1200" } } }),
+    };
+    child = spawn(process.execPath, ["server.js"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout!.on("data", (d) => (log += d));
+    child.stderr!.on("data", (d) => (log += d));
+    // Ready once the first sync is done: one provider stored, the other refused.
+    for (let i = 0; i < 100; i++) {
+      const rows = await database.db`select 1 from cost_sync where last_success_at is not null or error_code is not null`.catch(() => []);
+      if (rows.length === 2) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const signIn = await fetch(`${base}/api/session`, { method: "POST", redirect: "manual", headers: { origin: base, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ password: PASSWORD }) });
+    cookie = signIn.headers.get("set-cookie")!.split(";")[0]!;
+  }, 30_000);
+
+  afterAll(async () => {
+    child?.kill();
+    await database?.drop();
+  });
+
+  it("goes from an empty server to graded machines and cost by team", async () => {
+    const empty = await go("/");
+    expect(empty.status).toBe(200);
+    expect(empty.text).toContain("No machines yet");
+
+    // Settings: a team, then the mapping of what the sync found.
+    const team = await send("/api/settings", "POST", { name: "Growth" });
+    expect(team.status).toBe(201);
+    const teamId = (JSON.parse(team.raw) as { id: string }).id;
+    const before = (await go("/settings")).text;
+    for (const x of ["eng-prod", "Default workspace", "Unassigned", "30 days", "From .env"]) expect(before).toContain(x);
+    expect((await send("/api/settings", "PUT", { mapping: [{ provider: "anthropic", sourceId: "wrkspc_eng", teamId }] })).status).toBe(204);
+
+    // A machine, scanned by the real CLI.
+    const made = JSON.parse((await send("/api/machines", "POST", { name: "e2e-laptop", teamId: null })).raw) as { id: string; token: string };
+    const machine = fixtureMachine();
+    try {
+      const code = await new Promise((resolve) => {
+        const env = { HOME: `${machine}/home`, USERPROFILE: `${machine}/home`, NODE_ENV: "production", ORGROOT_TOKEN: made.token } as const;
+        spawn(process.execPath, [CLI, "doctor", "--upload", base], { cwd: `${machine}/project`, env, stdio: "ignore" }).on("close", resolve);
+      });
+      expect(code).toBe(1);
+    } finally {
+      rmSync(machine, { recursive: true, force: true });
+    }
+    expect((await send("/api/machines", "PATCH", { id: made.id, teamId })).status).toBe(204);
+
+    const home = (await go("/?days=7")).text;
+    for (const x of ["1 machine, 1 team", "Org grade", `href="/machines/${made.id}"`, "plaintext-secret", "AI cost by team · 7 days", "$521", "OpenAI: no data yet · ORG-COST-429"]) expect(home).toContain(x);
+    expect(home).toMatch(/aria-label="\d+ open critical"/);
+    expect(home).toContain("1 integration needs attention");
+
+    const findings = (await go("/findings?severity=critical&q=E2E")).text;
+    expect(findings).toContain("plaintext-secret");
+    expect(findings).toContain("MCP01");
+    expect(findings).not.toContain('class="badge high"');
+    expect((await go("/findings?q=nothing-like-this")).text).toContain("Nothing matches");
+
+    const detail = (await go(`/machines/${made.id}`)).text;
+    for (const x of ["e2e-laptop", "Machine · Growth", "Headline grade", "(API key ****)", "then rotate the exposed secret"]) expect(detail).toContain(x);
+
+    const cost = (await go("/cost")).text;
+    for (const x of ["$814 in the last 30 days", "across 1 team.", "Synced just now · 5 workspaces", "OpenAI: rate limit reached.", "There is no data from it yet.", "ORG-COST-429", "$521 · 64% of total"]) expect(cost).toContain(x);
+  }, 30_000);
+
+  it("never sends or logs a key, a secret's characters, a person or a provider's error text", () => {
+    expect(seen.length).toBeGreaterThan(15);
+    for (const x of [...seen, log]) expect(x).not.toMatch(/VALUE|9f2c|77aa|FAKE|PERSON|person@|BODY-TEXT|sk-F|ghp_F/);
+    expect(log).toContain("ORG-COST-429 OpenAI cost sync failed; next attempt in 20 min");
+    expect(log).not.toContain("unexpected request");
   });
 });

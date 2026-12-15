@@ -1,0 +1,24 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "proj_ads",
+      "object": "organization.project",
+      "name": "ads",
+      "created_at": 1767607200,
+      "archived_at": null,
+      "status": "active"
+    },
+    {
+      "id": "proj_gone",
+      "object": "organization.project",
+      "name": "gone",
+      "created_at": 1767607200,
+      "archived_at": 1767607201,
+      "status": "archived"
+    }
+  ],
+  "first_id": "proj_ads",
+  "last_id": "proj_gone",
+  "has_more": false
+}

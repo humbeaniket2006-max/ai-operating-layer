@@ -12,7 +12,7 @@ const ENV = vi.hoisted(() => ({
 const db = vi.hoisted(() => ({ ok: true }));
 const cookie = vi.hoisted(() => ({ value: "" }));
 vi.mock("../lib/env", () => ({ env: () => ENV }));
-vi.mock("../lib/db", () => ({ ping: async () => db.ok }));
+vi.mock("../lib/db", async (orig) => ({ ...(await orig<typeof import("../lib/db")>()), ping: async () => db.ok, sql: () => async () => [{ n: 0 }] }));
 const ip = vi.hoisted(() => ({ value: "10.5.0.1" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: cookie.value }) }), headers: async () => new Headers({ "x-forwarded-for": ip.value }) }));
 vi.mock("next/navigation", () => ({

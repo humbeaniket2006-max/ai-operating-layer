@@ -48,6 +48,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     with the `ltree` extension, without superuser rights, with row level security on.
   - Dockerfile (Node 22, non-root, standalone output) and `docker-compose.yml` with
     Postgres 16.
+  - Overview: org grade, critical findings, machines by grade, findings by check and AI cost by
+    team, from the latest scan of each machine seen in the last 7 days.
+  - Findings page with severity, team and client filters, search and pages; a page per machine
+    with sub-scores, the last 10 grades, each finding's fix, change team and revoke.
+  - AI cost from the Anthropic and OpenAI admin APIs, as daily totals per workspace or project,
+    refreshed every `ORGROOT_COST_SYNC_HOURS`. Cached data stays visible while a provider fails.
+  - Settings: create teams and assign workspaces and projects to them. Values from `.env` are
+    shown read-only; for keys, only whether they are set.
+  - `ORGROOT_SCAN_RETENTION_DAYS` (default 90, 0 keeps forever): older scans are deleted.
+  - Uploads from any client keep only the type of a masked secret.
 
 ### Fixed
 

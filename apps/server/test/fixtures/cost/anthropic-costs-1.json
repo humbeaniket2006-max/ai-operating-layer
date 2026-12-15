@@ -1,0 +1,50 @@
+{
+  "data": [
+    {
+      "starting_at": "2026-12-12T00:00:00Z",
+      "ending_at": "2026-12-13T00:00:00Z",
+      "results": [
+        {
+          "currency": "USD",
+          "amount": "52000.4",
+          "workspace_id": "wrkspc_eng",
+          "description": null,
+          "cost_type": null,
+          "context_window": null,
+          "model": null,
+          "service_tier": null,
+          "token_type": null
+        },
+        {
+          "currency": "USD",
+          "amount": "100.4",
+          "workspace_id": "wrkspc_eng",
+          "description": null,
+          "cost_type": null,
+          "context_window": null,
+          "model": "claude-opus-5-5",
+          "service_tier": null,
+          "token_type": null
+        },
+        {
+          "currency": "USD",
+          "amount": "21200",
+          "workspace_id": "wrkspc_growth",
+          "description": null,
+          "cost_type": null,
+          "context_window": null,
+          "model": null,
+          "service_tier": null,
+          "token_type": null
+        }
+      ]
+    },
+    {
+      "starting_at": "2026-12-13T00:00:00Z",
+      "ending_at": "2026-12-14T00:00:00Z",
+      "results": []
+    }
+  ],
+  "has_more": true,
+  "next_page": "page_2"
+}

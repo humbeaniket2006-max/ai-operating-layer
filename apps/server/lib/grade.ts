@@ -1,3 +1,4 @@
+import type { Report } from "@orgroot/doctor/report";
 import { sql, type Sql } from "./db";
 import type { ErrorCode } from "./errors";
 
@@ -41,9 +42,78 @@ export function machineStatus(m: MachineRow, now = Date.now()): MachineStatus {
   if (code === "ORG-INGEST-429") {
     if (m.upload_window_at && now - m.upload_window_at.getTime() < UPLOAD_WINDOW_MS) return { kind: "limited", code };
   } else if (code) return { kind: "rejected", code };
+  if (m.last_scan_at && now - m.last_scan_at.getTime() >= STALE_MS) return { kind: "stale" }; // its scans may be past the retention
   if (!m.last_scan_at || m.headline === null) return { kind: "waiting" };
-  if (now - m.last_scan_at.getTime() >= STALE_MS) return { kind: "stale" };
   return { kind: "graded", grade: m.headline, findings: m.findings };
+}
+
+/** Grades under this are marked in tables. One critical finding is enough to get there. */
+export const GRADE_LOW = 80;
+
+export const CATEGORIES = ["security", "cost", "auth", "reliability"] as const;
+export type Category = (typeof CATEGORIES)[number];
+export type Scores = Record<Category, number>;
+export const categoryName = (c: Category) => c[0]!.toUpperCase() + c.slice(1);
+
+/** The category with the lowest score: the one that sets the headline grade. */
+export const weakest = (s: Scores): Category => CATEGORIES.reduce((a, b) => (s[b] < s[a] ? b : a));
+
+/**
+ * The scans every number on the dashboard comes from: the latest one of each machine that has a working
+ * token and was seen in the last 7 days (STALE_MS).
+ */
+export const currentScans = (db: Sql) => db`
+  select distinct on (m.id) m.id as machine_id, m.name as machine, m.team_id, s.id as scan_id, s.headline, s.security, s.cost, s.auth, s.reliability
+  from machines m join scans s on s.machine_id = m.id
+  where m.revoked_at is null and m.last_scan_at > now() - interval '7 days'
+  order by m.id, s.received_at desc, s.id desc`;
+
+export interface OverviewRow extends Scores {
+  id: string;
+  name: string;
+  team: string | null;
+  last_scan_at: Date | null;
+  headline: number | null;
+  /** Check of its most severe finding. */
+  top_check: string | null;
+}
+
+/** Every machine with a working token, lowest grade first; without a current scan (stale, waiting) last. */
+export const gradedMachines = (db: Sql = sql()) => db<OverviewRow[]>`
+  with c as (${currentScans(db)})
+  select m.id, m.name, t.name as team, m.last_scan_at, c.headline, c.security, c.cost, c.auth, c.reliability, f.check_id as top_check
+  from machines m
+  left join teams t on t.id = m.team_id
+  left join c on c.machine_id = m.id
+  left join lateral (
+    select check_id from findings where scan_id = c.scan_id
+    order by array_position(array['critical', 'high', 'medium', 'low'], severity), id limit 1) f on true
+  where m.revoked_at is null
+  order by c.headline nulls last, m.last_scan_at is null, m.name`;
+
+export interface MachineDetail {
+  machine: MachineRow & { team_id: string | null };
+  /** Latest stored scan; null before the first one, or when all are past the retention. */
+  scan: (Scores & { headline: number; doctor_version: string; report: Report }) | null;
+  /** Headline grades of the last 10 scans, oldest first. */
+  history: number[];
+}
+
+/** One machine for its page; null if there is none with this id. */
+export async function machineDetail(id: string, db: Sql = sql()): Promise<MachineDetail | null> {
+  const [machine] = await db<MachineDetail["machine"][]>`
+    select m.id, m.name, m.team_id, t.name as team, m.revoked_at, m.last_scan_at, m.last_rejected_at, m.last_rejected_code, m.upload_window_at,
+           null::int as headline, 0 as findings
+    from machines m left join teams t on t.id = m.team_id where m.id = ${id}`;
+  if (!machine) return null;
+  const [scan] = await db<NonNullable<MachineDetail["scan"]>[]>`
+    select headline, security, cost, auth, reliability, doctor_version, report from scans where machine_id = ${id} order by received_at desc, id desc limit 1`;
+  const history = await db<{ headline: number }[]>`select headline from scans where machine_id = ${id} order by received_at desc, id desc limit 10`;
+  return {
+    machine: { ...machine, headline: scan?.headline ?? null, findings: scan?.report.findings.length ?? 0 },
+    scan: scan ?? null,
+    history: history.map((h) => h.headline).reverse(),
+  };
 }
 
 /** The last upload this server heard of, accepted or not. */
@@ -60,3 +130,6 @@ export function ago(at: Date | null, now = Date.now()): string {
   if (min < 60) return `${min} min`;
   return min < 48 * 60 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / (24 * 60))} d`;
 }
+
+/** ago() in a sentence: "just now", "2 min ago". */
+export const agoText = (at: Date, now = Date.now()) => (ago(at, now) === "now" ? "just now" : `${ago(at, now)} ago`);

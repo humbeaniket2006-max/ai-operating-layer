@@ -7,17 +7,7 @@ import { CodeBlock } from "../../../components/CodeBlock";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { Field } from "../../../components/Field";
 import { Toast } from "../../../components/Toast";
-
-/** Send a change to this server. An ended session goes to the login page with its notice. */
-async function send(url: string, init: RequestInit): Promise<{ status: number; body: Record<string, string> }> {
-  try {
-    const r = await fetch(url, init);
-    if (r.status === 401) window.location.assign("/login?expired=1");
-    return { status: r.status, body: r.status === 204 ? {} : ((await r.json()) as Record<string, string>) };
-  } catch {
-    return { status: 0, body: {} };
-  }
-}
+import { send } from "../send";
 
 const Step = ({ n, children }: { n: string; children: ReactNode }) => (
   <div className="card-h">
@@ -144,8 +134,8 @@ export function Poll({ seconds }: { seconds: number }) {
   return null;
 }
 
-/** Row action: revoke after a confirm, with the result in a toast. Stays mounted once revoked, so the toast survives the refresh. */
-export function Revoke({ id, name, revoked }: { id: string; name: string; revoked: boolean }) {
+/** Row action, or with `full` the machine page's button: revoke after a confirm, with the result in a toast. Stays mounted once revoked, so the toast survives the refresh. */
+export function Revoke({ id, name, revoked, full }: { id: string; name: string; revoked: boolean; full?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -163,8 +153,8 @@ export function Revoke({ id, name, revoked }: { id: string; name: string; revoke
   return (
     <>
       {!revoked && (
-        <Button variant="danger" small aria-label={`Revoke token for ${name}`} onClick={() => setOpen(true)}>
-          Revoke
+        <Button variant="danger" small={!full} aria-label={`Revoke token for ${name}`} onClick={() => setOpen(true)}>
+          {full ? "Revoke token" : "Revoke"}
         </Button>
       )}
       <ConfirmDialog open={open} title={`Revoke token for ${name}?`} confirmLabel="Revoke token" busy={busy} onConfirm={() => void revoke()} onCancel={() => setOpen(false)}>

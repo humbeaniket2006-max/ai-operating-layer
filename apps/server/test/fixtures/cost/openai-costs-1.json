@@ -1,0 +1,40 @@
+{
+  "object": "page",
+  "data": [
+    {
+      "object": "bucket",
+      "start_time": 1797120000,
+      "end_time": 1797206400,
+      "results": [
+        {
+          "object": "organization.costs.result",
+          "amount": {
+            "value": 0.06,
+            "currency": "usd"
+          },
+          "line_item": null,
+          "project_id": "proj_build",
+          "organization_id": "org-FAKE",
+          "user_id": "user-PERSON",
+          "user_email": "person@example.com",
+          "api_key_id": "key_PERSON"
+        },
+        {
+          "object": "organization.costs.result",
+          "amount": {
+            "value": 67.941,
+            "currency": "usd"
+          },
+          "line_item": null,
+          "project_id": "proj_build",
+          "organization_id": "org-FAKE",
+          "user_id": "user-PERSON",
+          "user_email": "person@example.com",
+          "api_key_id": "key_PERSON"
+        }
+      ]
+    }
+  ],
+  "has_more": true,
+  "next_page": "page_AAA"
+}
