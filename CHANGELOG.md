@@ -58,9 +58,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     shown read-only; for keys, only whether they are set.
   - `ORGROOT_SCAN_RETENTION_DAYS` (default 90, 0 keeps forever): older scans are deleted.
   - Uploads from any client keep only the type of a masked secret.
+- Docs: README, self-hosting, configuration, errors, security model, architecture and known
+  limitations. A test checks them against the code: variables, error codes, checks and links.
 
 ### Fixed
 
+- Server tests run from a fresh clone; they needed a folder that only existed after earlier runs.
 - Server: a machine over the upload limit shows when uploads are accepted again.
 - Server: `ORG-DB-503` from the API, and so in the CLI, no longer says it retries by itself.
 - Server: the cost sync stores the provider's currency and refuses anything but USD, keeping the

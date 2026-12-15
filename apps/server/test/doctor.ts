@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { main } from "../../../packages/doctor/dist/cli.js";
 
@@ -18,6 +18,7 @@ export const CLI = fileURLToPath(new URL("../../../packages/doctor/dist/cli.js",
 
 /** A copy of Doctor's fixture machine (home/ and project/) holding the fake secrets. The caller removes it. */
 export function fixtureMachine(): string {
+  mkdirSync(new URL(".tmp/", import.meta.url), { recursive: true }); // gitignored, so missing in a fresh clone
   const dir = mkdtempSync(fileURLToPath(new URL(".tmp/doctor-", import.meta.url)));
   cpSync(SRC, dir, { recursive: true });
   for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" })) {

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
@@ -130,7 +130,9 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
   });
 
   it("rolls back a failing migration completely and names its file", async () => {
-    const dir = mkdtempSync(join(fileURLToPath(new URL(".tmp/", import.meta.url)), "mig-"));
+    const tmp = fileURLToPath(new URL(".tmp/", import.meta.url));
+    mkdirSync(tmp, { recursive: true }); // gitignored, so missing in a fresh clone
+    const dir = mkdtempSync(join(tmp, "mig-"));
     const bad = other.db;
     try {
       writeFileSync(join(dir, "0001_ok.sql"), "create table a (id int);");

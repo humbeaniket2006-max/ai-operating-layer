@@ -1,0 +1,63 @@
+# Security model
+
+This page covers Orgroot Server and the upload path. Doctor itself is covered by the
+[static audit](security/doctor-static-audit.md). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+
+## What is stored, and where
+
+| Data | Where | Shown |
+|---|---|---|
+| Secrets found by Doctor | Only on the machine they were found on. The server gets the type, such as "GitHub token \*\*\*\*". | The type |
+| Provider admin keys | `.env` on the server. Sent only to that provider's API. | Whether a key is set |
+| Admin password, `ORGROOT_SECRET` | `.env` on the server | Never |
+| Machine tokens | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET` | Once, when created |
+| Reports | Postgres: scores, findings, client and server names, config paths with the home folder as `~` | On the dashboard |
+| AI cost | Postgres: a daily total per workspace or project | By team. No user, API key or prompt data is stored. |
+
+Reports also hold names of environment variables (not their values), package names, hosts of remote servers
+that use plain http, and project paths outside a home folder. The audit lists the [exact replacements](security/doctor-static-audit.md).
+
+## Who can reach what
+
+| Route | Protection |
+|---|---|
+| `/login`, `/api/session`, `/api/health` | Open |
+| `POST /api/v1/scans` | A machine token |
+| All other pages and API routes | A signed-in session |
+
+## Threats
+
+**Abuse of the upload API.** Without a valid token nothing is stored. With one, a machine can add scans only
+to itself, at most 60 uploads per hour of 256 KB each. A report with a key the server recognizes, or with
+unknown fields, is refused, and its content is neither stored nor logged. A stolen token can still send false
+results for its own machine.
+
+**Token theft.** A token can't read anything. Revoking it takes effect at once. The database holds only keyed
+hashes, so a copy of the database without `ORGROOT_SECRET` doesn't reveal or allow tokens. Doctor takes the
+token only from an environment variable, because other users of a computer can see command-line arguments,
+and sends it only to the address you pass, without following redirects.
+
+**Session theft.** The session cookie is signed, HttpOnly, SameSite=Strict and, except on localhost, Secure.
+A session ends after 12 hours. Changes from other sites are refused by their Origin. Signing out removes the
+cookie from that browser; a copied cookie stays valid until its 12 hours are over or `ORGROOT_SECRET` changes.
+
+**Guessing the password.** Five wrong attempts in a minute lock an address for 60 seconds, and 50 lock
+sign-in for everyone for 60 seconds. This depends on `X-Forwarded-For`; see [known limitations](known-limitations.md).
+
+**Server-side request forgery.** The server makes outbound requests only to `api.anthropic.com` and
+`api.openai.com`. The hosts are fixed in the code, redirects are refused, and no address comes from a user, a
+report or `.env`.
+
+**Database access by others.** Row level security is on for every table without any policy, so roles other
+than the owner see no rows, even if they were granted access.
+
+**Leaks through errors.** Pages, API answers and logs hold error codes and names of variables, never values,
+SQL or a provider's response text.
+
+## Not protected against
+
+- Someone with access to the server's `.env` or its process.
+- Someone who controls a machine that Doctor runs on. They can change that machine's results.
+- Traffic without TLS. Use a [reverse proxy](self-hosting.md#tls-and-a-reverse-proxy).
+
+A review of the server's code against this model is planned and not done yet.

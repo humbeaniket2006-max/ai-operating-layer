@@ -1,0 +1,138 @@
+# Self-hosting Orgroot Server
+
+You need PostgreSQL 13 or newer with the `ltree` extension available, and a database role that owns the
+database. No superuser is needed. The server creates and updates its tables when it starts.
+
+Commands marked **untested** have not been run by the project yet. All others have.
+
+## Configure
+
+```bash
+cp .env.example .env
+openssl rand -base64 48   # a value for ORGROOT_SECRET
+```
+
+Fill in the four required values in `.env`. Every variable is described in [configuration.md](configuration.md).
+Keep `.env` out of version control and readable only by the account that runs the server.
+
+## Run with Docker Compose
+
+**Untested:** Docker was not available when this was written. The image has not been built and these
+commands have not been run.
+
+```bash
+docker compose up -d        # untested
+docker compose ps           # untested: both containers should become healthy
+docker compose logs server  # untested
+```
+
+`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in `.env` must match the user, password and database
+in `DATABASE_URL`. Use only letters and digits in the database password, or percent-encode it in the URL.
+
+`docker-compose.yml` publishes port 3000 on all network interfaces. Behind a reverse proxy on the same
+host, change the port line to `127.0.0.1:3000:3000`.
+
+## Run from source
+
+Needs Node 22 or newer, pnpm (`corepack enable pnpm`) and a Postgres database. From the repository root,
+with `.env` filled in and `DATABASE_URL` pointing to your database:
+
+```bash
+pnpm install
+pnpm build
+cp -R apps/server/public apps/server/.next/standalone/apps/server/
+cp -R apps/server/.next/static apps/server/.next/standalone/apps/server/.next/
+PORT=3000 HOSTNAME=127.0.0.1 node --env-file=.env apps/server/.next/standalone/apps/server/server.js
+```
+
+Check it from another terminal:
+
+```bash
+curl http://127.0.0.1:3000/api/health
+```
+
+It answers `{"status":"ok",…}` with HTTP 200 when the server and database are ready. If a required value
+is missing or wrong, every page shows what to fix, and the same text is in the log.
+
+## Connect a machine
+
+1. Open the URL in `ORGROOT_PUBLIC_URL` and sign in with `ORGROOT_ADMIN_PASSWORD`.
+2. On the Machines page, create a token. It is shown once.
+3. On that machine, in a clone of this repository after `pnpm install` and `pnpm build`:
+
+```bash
+export ORGROOT_TOKEN=orgr_mt_...
+node packages/doctor/dist/cli.js doctor --upload https://orgroot.your-company.internal
+```
+
+The Machines page shows the shorter `orgroot doctor --upload`. That needs the `orgroot` command, which
+isn't published yet; inside the clone, `pnpm exec orgroot doctor` works too.
+
+Doctor sends one report each time it runs. To keep a machine current, run it on a schedule, at most 60
+times per hour. A machine without an upload for 7 days no longer counts in the dashboard's numbers.
+
+## TLS and a reverse proxy
+
+Doctor uploads only over `https://`, except to localhost, and the session cookie is marked Secure. So put a
+proxy with a certificate in front and set `ORGROOT_PUBLIC_URL` to its `https://` address.
+
+A Caddy configuration (**untested**):
+
+```
+orgroot.example.internal {
+  reverse_proxy 127.0.0.1:3000
+}
+```
+
+The proxy must add the client's address to `X-Forwarded-For`, or replace the header. The sign-in limit uses
+the last address in it. Don't let clients reach port 3000 directly, because they could then forge that
+header. See [known limitations](known-limitations.md).
+
+## Backups
+
+Everything is in Postgres. Back up the database, and keep `.env` somewhere safe and separate: without the
+same `ORGROOT_SECRET`, the machine tokens in a restored database no longer work.
+
+With `DATABASE_URL` set in your shell, and `pg_dump` at least as new as the server:
+
+```bash
+pg_dump --format=custom --file=orgroot.dump "$DATABASE_URL"
+```
+
+Restore into an empty database, with Orgroot stopped:
+
+```bash
+pg_restore --no-owner --dbname="$DATABASE_URL" orgroot.dump
+```
+
+With Compose (**untested**):
+
+```bash
+docker compose exec -T db sh -c 'pg_dump --format=custom -U "$POSTGRES_USER" "$POSTGRES_DB"' > orgroot.dump   # untested
+```
+
+## Upgrades
+
+Back up first. Migrations run at startup, each file once, in one transaction: if one fails, nothing changes
+and the server shows `ORG-CFG-005` with the file name. There is no downgrade; to go back, restore the backup.
+
+From source, pull and then repeat the steps in [Run from source](#run-from-source):
+
+```bash
+git pull
+```
+
+With Compose (**untested**):
+
+```bash
+git pull && docker compose up -d --build   # untested
+```
+
+## Rotate secrets
+
+| What | How | Effect |
+|---|---|---|
+| A machine token | Revoke it on the Machines page, then create a token with the same machine name | The old token stops at once. The machine keeps its history. |
+| `ORGROOT_ADMIN_PASSWORD` | Change it in `.env`, restart | People already signed in stay signed in for up to 12 hours. Change `ORGROOT_SECRET` too to end their sessions. |
+| `ORGROOT_SECRET` | Change it in `.env`, restart | Everyone is signed out and **every machine token stops working**. Revoke each machine and create a new token for it. |
+| Provider keys | Replace them in `.env`, restart | If the old key had been rejected, the new one is tried right after the restart. |
