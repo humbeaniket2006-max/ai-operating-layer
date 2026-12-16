@@ -52,6 +52,18 @@ Orgroot reads the MCP configs behind Claude Code, Claude Desktop, Cursor, Codex,
 
 ## Quick start
 
+After the first npm publish (not available yet):
+
+```bash
+npx @orgroot/doctor doctor
+
+# or install the orgroot command
+npm install -g @orgroot/doctor
+orgroot doctor
+```
+
+Until then, build it from source.
+
 Requires Node 22 or newer. Node 25 and later don't include corepack: run `npm install -g corepack` first.
 
 ```bash

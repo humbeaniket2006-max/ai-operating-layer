@@ -69,7 +69,7 @@ node packages/doctor/dist/cli.js doctor --upload https://orgroot.your-company.in
 ```
 
 The Machines page shows the shorter `orgroot doctor --upload`. That needs the `orgroot` command, which
-isn't published yet; inside the clone, `pnpm exec orgroot doctor` works too.
+isn't on npm yet; after the first npm publish, `npm install -g @orgroot/doctor` installs it. Inside the clone, `pnpm exec orgroot doctor` works too.
 
 Doctor sends one report each time it runs. To keep a machine current, run it on a schedule, at most 60
 times per hour. A machine without an upload for 7 days no longer counts in the dashboard's numbers.

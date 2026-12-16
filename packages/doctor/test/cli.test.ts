@@ -83,6 +83,17 @@ describe("cli end to end", () => {
     expect(bad.err).not.toContain("FAKEtest");
   });
 
+  it("--help and -h print the flags and exit codes, exit 0 and do not scan", async () => {
+    for (const argv of [["--help"], ["-h"], ["doctor", "--help"]]) {
+      let out = "";
+      const code = await main({ argv, home: "/nonexistent", cwd: "/nonexistent", env: {}, platform: "linux", stdout: { write: (s: string) => (out += s) }, stderr: { write: () => {} } });
+      expect(code).toBe(0);
+      expect(out).toMatch(/^usage: orgroot doctor /);
+      for (const flag of ["--json", "--allowlist", "--upload", "--help", "Exit codes"]) expect(out).toContain(flag);
+      expect(out).not.toContain("grade:");
+    }
+  });
+
   it("requires the doctor subcommand: missing or unknown exits 2 with usage", async () => {
     let err = "";
     const io = { home: fx("all/home"), cwd: fx("all/project"), env: {}, platform: "darwin" as const,
@@ -167,6 +178,18 @@ describe("built CLI", () => {
     const clean = spawnSync(process.execPath, [join(PKG, "dist", "cli.js"), "doctor", "--json"], { cwd: fx("shared/project"), env: { ...env, HOME: fx("shared/home") }, encoding: "utf8" });
     expect(clean.status).toBe(0);
   });
+
+  it("the npm package holds only the built CLI, rules, README and license", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "doctor-pack-"));
+    try {
+      const r = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: PKG, env: { PATH: env.PATH, HOME: tmp, npm_config_cache: tmp, npm_config_update_notifier: "false" }, encoding: "utf8" });
+      const files = (JSON.parse(r.stdout) as { files: { path: string }[] }[])[0]!.files.map((f) => f.path);
+      expect(files).toEqual(expect.arrayContaining(["LICENSE", "README.md", "package.json", "dist/cli.js", "dist/rules/known-servers.json"]));
+      expect(files.filter((f) => !/^(LICENSE|README\.md|package\.json|dist\/[\w/-]+(\.d\.ts|\.js)|dist\/rules\/[\w-]+\.json)$/.test(f))).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   it("works when dist/ is copied to a temp dir outside the repo (rules are packaged)", () => {
     const tmp = mkdtempSync(join(tmpdir(), "doctor-dist-"));

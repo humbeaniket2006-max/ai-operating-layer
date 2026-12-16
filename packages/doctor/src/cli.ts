@@ -43,16 +43,31 @@ async function readAllowlist(file: string): Promise<AllowEntry[]> {
 }
 
 const USAGE = "usage: orgroot doctor [--json] [--allowlist <file>] [--upload <url>]";
+const HELP = `${USAGE}
+
+Reads the MCP configs on this machine and grades them. Read-only; no network call without --upload.
+
+  --json              print the report as JSON
+  --allowlist <file>  report servers that are not in this JSON list
+  --upload <url>      also send the masked report to your Orgroot Server (token in ORGROOT_TOKEN)
+  -h, --help          show this help
+
+Exit codes: 0 no critical findings, 1 at least one, 2 Doctor could not run or the upload failed.
+`;
 
 /** `orgroot doctor [flags]`. Returns the exit code: 0 ok, 1 critical finding, 2 internal error or failed upload. */
 export async function main(io: Io): Promise<number> {
   try {
     const { values, positionals } = parseArgs({
       args: io.argv,
-      options: { json: { type: "boolean" }, allowlist: { type: "string" }, upload: { type: "string" } },
+      options: { help: { type: "boolean", short: "h" }, json: { type: "boolean" }, allowlist: { type: "string" }, upload: { type: "string" } },
       strict: true,
       allowPositionals: true,
     });
+    if (values.help) {
+      io.stdout.write(HELP);
+      return 0;
+    }
     if (positionals.length !== 1 || positionals[0] !== "doctor") throw new Error(USAGE);
     // Checked before scanning, so a wrong URL or a missing token fails at once and nothing is sent.
     const target = values.upload === undefined ? undefined : { url: ingestUrl(values.upload), token: machineToken(io.env) };

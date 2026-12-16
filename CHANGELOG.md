@@ -7,12 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
+First release: Doctor and Orgroot Server, both in preview.
+
 ### Added
 
 - `orgroot doctor`: read-only scan of MCP configs for Claude Code, Claude Desktop, Cursor,
   Codex, VS Code and Windsurf, with 10 static checks and Security, Cost, Auth and Reliability
   scores. Flags: `--json`, `--allowlist <file>`.
 - `--json` reports include the Doctor `version`.
+- `orgroot --help` shows the flags and exit codes.
+- npm package contents for `@orgroot/doctor`: the built CLI, check metadata, README and license only.
 - `orgroot doctor --upload <url>` sends the report to your Orgroot Server, with the machine token
   from `ORGROOT_TOKEN`. Only over https (http for localhost and 127.0.0.1), only to that URL, and
   only with this flag. Home folder paths are sent as `~`; user names and host names are
@@ -20,12 +26,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Allowlist entries match on name and package, or name and URL.
 - Check metadata in `rules/`, with a source URL for every known server.
 - Static security audit of Doctor in `docs/security/doctor-static-audit.md`.
-- AGPL-3.0 license for the upcoming server in `apps/server/LICENSE`.
+- AGPL-3.0 license for the server in `apps/server/LICENSE`.
 - CI workflow: build, lint and test on Node 22 and 24, with a Postgres 16 service so the
   server's database tests run on every push.
 - Design kit in `design/`: tokens, styles, component list, error catalog, brand marks, images
   and a static HTML screen for every page of the server.
-- Orgroot Server (`apps/server`, AGPL-3.0), first skeleton:
+- Orgroot Server (`apps/server`, AGPL-3.0):
   - Next.js app styled from the design kit, with every component in `design/components.md`
     and the sidebar shell (instance host, navigation, system status, version).
   - Configuration from `.env` only, validated at startup together with the database

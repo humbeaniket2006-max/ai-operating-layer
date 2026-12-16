@@ -218,7 +218,7 @@ describe.skipIf(!url)("dashboard (needs ORGROOT_TEST_DATABASE_URL)", () => {
     await storeScan(id, parsed.report, db);
     const out = await pages.machine(id);
     const s = text(out);
-    expect(s).toContain("|Machine · Growth|laptop|Last scan just now · Doctor 0.0.0 · ");
+    expect(s).toContain("|Machine · Growth|laptop|Last scan just now · Doctor 0.1.0 · ");
     expect(out).toContain('aria-label="Headline grade 0 of 100"');
     expect(s).toContain("|Auth|0|");
     expect(out).toContain("Headline grades of the last 10 scans, oldest first: 52, 53, 54, 55, 56, 57, 58, 59, 60, 0");

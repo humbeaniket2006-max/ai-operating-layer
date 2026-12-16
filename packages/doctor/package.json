@@ -1,12 +1,20 @@
 {
   "name": "@orgroot/doctor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Read-only scanner for MCP client configs (orgroot doctor)",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/humbeaniket2006-max/ai-operating-layer.git",
+    "directory": "packages/doctor"
+  },
   "type": "module",
   "bin": {
     "orgroot": "dist/cli.js"
   },
+  "files": [
+    "dist"
+  ],
   "exports": {
     "./privacy": {
       "types": "./dist/privacy.d.ts",
@@ -27,6 +35,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('../../rules', 'dist/rules', { recursive: true })\"",
+    "prepack": "pnpm run build",
     "test": "pnpm run build && vitest run",
     "lint": "tsc --noEmit -p tsconfig.test.json"
   },
