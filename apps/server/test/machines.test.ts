@@ -43,7 +43,7 @@ describe("machine tokens", () => {
 
   it("machine names", () => {
     for (const ok of ["a", "aniket-laptop", "build runner.02", "büro_mac", "x".repeat(64)]) expect(MACHINE_NAME.test(ok), ok).toBe(true);
-    for (const bad of ["", " a", "a ", "-a", "a\nb", "<b>", "a‮b", "x".repeat(65)]) expect(MACHINE_NAME.test(bad), bad).toBe(false);
+    for (const bad of ["", " a", "a ", "-a", "a\nb", "<b>", "a\u202eb", "x".repeat(65)]) expect(MACHINE_NAME.test(bad), bad).toBe(false);
   });
 });
 

@@ -17,9 +17,7 @@
   <a href="LICENSE"><img alt="Doctor license: Apache 2.0" src="https://img.shields.io/badge/doctor-Apache%202.0-111111"></a>
   <a href="apps/server/LICENSE"><img alt="Server license: AGPL 3.0" src="https://img.shields.io/badge/server-AGPL%203.0-111111"></a>
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-111111">
-  <!-- TODO after first npm publish:
   <a href="https://www.npmjs.com/package/@orgroot/doctor"><img alt="npm" src="https://img.shields.io/npm/v/@orgroot/doctor?color=111111"></a>
-  -->
 </p>
 
 <p align="center">
@@ -52,34 +50,23 @@ Orgroot reads the MCP configs behind Claude Code, Claude Desktop, Cursor, Codex,
 
 ## Quick start
 
-After the first npm publish (not available yet):
+Requires Node 22 or newer.
 
 ```bash
 npx @orgroot/doctor doctor
+```
 
-# or install the orgroot command
+Or install the `orgroot` command:
+
+```bash
 npm install -g @orgroot/doctor
 orgroot doctor
-```
 
-Until then, build it from source.
-
-Requires Node 22 or newer. Node 25 and later don't include corepack: run `npm install -g corepack` first.
-
-```bash
-git clone https://github.com/humbeaniket2006-max/ai-operating-layer.git
-cd ai-operating-layer
-corepack enable pnpm
-pnpm install && pnpm build
-node packages/doctor/dist/cli.js doctor
-```
-
-```bash
 # machine-readable output
-node packages/doctor/dist/cli.js doctor --json
+orgroot doctor --json
 
 # only allow servers on your team's list
-node packages/doctor/dist/cli.js doctor --allowlist allowlist.json
+orgroot doctor --allowlist allowlist.json
 ```
 
 `allowlist.json` is a JSON array. A server matches by name and package, or by name and URL:
@@ -96,6 +83,18 @@ node packages/doctor/dist/cli.js doctor --allowlist allowlist.json
 | `0` | Scan finished, no critical findings |
 | `1` | At least one critical finding (use it to fail CI) |
 | `2` | Doctor could not run (bad flag, unreadable allowlist), or the upload failed |
+
+### Build from source
+
+Node 25 and later don't include corepack: run `npm install -g corepack` first.
+
+```bash
+git clone https://github.com/humbeaniket2006-max/ai-operating-layer.git
+cd ai-operating-layer
+corepack enable pnpm
+pnpm install && pnpm build
+node packages/doctor/dist/cli.js doctor
+```
 
 ## What Doctor checks
 
@@ -129,11 +128,11 @@ cp .env.example .env     # fill in the 4 required values and the Postgres passwo
 docker compose up -d     # Postgres 16 + Orgroot Server on 127.0.0.1:3000
 ```
 
-The server listens on this host only, so put a [reverse proxy with TLS](docs/self-hosting.md#tls-and-a-reverse-proxy) in front of it. Then open your URL, sign in with the admin password from `.env`, create a machine token on the Machines page, and on each machine run this in a clone built as in [Quick start](#quick-start):
+The server listens on this host only, so put a [reverse proxy with TLS](docs/self-hosting.md#tls-and-a-reverse-proxy) in front of it. Then open your URL, sign in with the admin password from `.env`, create a machine token on the Machines page, and on each machine run:
 
 ```bash
 export ORGROOT_TOKEN=orgr_mt_...
-node packages/doctor/dist/cli.js doctor --upload https://orgroot.your-company.internal
+npx @orgroot/doctor doctor --upload https://orgroot.your-company.internal
 ```
 
 The URL must be `https://`, except for localhost and 127.0.0.1.

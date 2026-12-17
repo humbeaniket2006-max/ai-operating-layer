@@ -61,15 +61,16 @@ is missing or wrong, every page shows what to fix, and the same text is in the l
 
 1. Open the URL in `ORGROOT_PUBLIC_URL` and sign in with `ORGROOT_ADMIN_PASSWORD`.
 2. On the Machines page, create a token. It is shown once.
-3. On that machine, in a clone of this repository after `pnpm install` and `pnpm build`:
+3. On that machine, with Node 22 or newer:
 
 ```bash
 export ORGROOT_TOKEN=orgr_mt_...
-node packages/doctor/dist/cli.js doctor --upload https://orgroot.your-company.internal
+npx @orgroot/doctor doctor --upload https://orgroot.your-company.internal
 ```
 
-The Machines page shows the shorter `orgroot doctor --upload`. That needs the `orgroot` command, which
-isn't on npm yet; after the first npm publish, `npm install -g @orgroot/doctor` installs it. Inside the clone, `pnpm exec orgroot doctor` works too.
+The Machines page shows the shorter `orgroot doctor --upload`. Install that command with
+`npm install -g @orgroot/doctor`. In a clone of this repository, after `pnpm install` and `pnpm build`,
+`pnpm exec orgroot doctor` works too.
 
 Doctor sends one report each time it runs. To keep a machine current, run it on a schedule, at most 60
 times per hour. A machine without an upload for 7 days no longer counts in the dashboard's numbers.
