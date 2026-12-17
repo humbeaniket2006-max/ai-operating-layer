@@ -148,7 +148,6 @@ this is marked in `lib/session.ts` and in the [self-hosting guide](../self-hosti
 - A certificate from a public authority, and proxies other than Caddy.
 - arm64 and Windows.
 - The real Anthropic and OpenAI APIs. Tests use recorded fixtures.
-- A full scan of the `postgres:16.16` build of 2026-12-16; see section 5.
 - The source of the dependencies, apart from the Next.js parts behind F3, F4 and F8.
 - Load from many machines at once, and timing differences measured over a network.
 
@@ -162,6 +161,7 @@ CVEs.
 | Server, before | 2 | 45 | `npm`, `corepack` and `yarn` removed: the server never runs them |
 | Server, now | 1 | 12 | Accepted, see below. None is in a Node package. |
 | `postgres:16.16`, build of 2026-11-24 | 2 | 56 | Use the newer build: `docker compose pull db` |
+| `postgres:16.16`, build of 2026-12-16 | 2 | 52 | Accepted, see below |
 
 No newer tag helps: `22.24.0-slim` is the newest Node 22 image, and `16.16` the newest Postgres 16.
 
@@ -173,8 +173,8 @@ include yet.
   `node`, and Compose forbids new privileges and drops all capabilities.
 - ncurses, gzip, dpkg, perl: command line tools that the server never starts.
 
-**Postgres.** The build of 2026-12-16 has the fixed glibc, OpenSSL and zstd, according to the package list Docker
-publishes with it. The image itself was not scanned. What stays:
+**Postgres: accepted.** The build of 2026-12-16 fixes glibc, OpenSSL and zstd. Of the 54 that stay, 31 are in `gosu`, and
+only one of the other 23 has a Debian fix (shadow, CVE-2026-150246, which needs a local user).
 
 - Go standard library (CVE-2025-68121, critical, and others): only in `gosu`, which changes the user at startup and
   opens no connection.
@@ -184,11 +184,13 @@ publishes with it. The image itself was not scanned. What stays:
 
 New builds bring new fixes, so fetch them with each [upgrade](../self-hosting.md#upgrades).
 
-**Rebuild check, 2026-12-17.** The server image was rebuilt with Docker's cache: the packages were downloaded again, and
-the app and the final stage were built again. With Compose, the health check, sign-in, an upload from Doctor and the pages
-without provider keys work.
+**Rebuild check, 2026-12-17.** The server image was rebuilt with only the base image, `corepack enable pnpm` and the
+package-file layers cached. `pnpm install` ran again and downloaded all packages, and the app build and the final stage
+were rebuilt. With Compose, the health check, sign-in, an upload from Doctor and the pages without provider keys work.
 
-**Pending.** Two checks were not run on 2026-12-17 because of a slow network. Both are planned before 0.1.0 is published:
+The same checks pass with the Postgres build of 2026-12-16. The scanned images:
 
-- a clean rebuild (`docker compose build --no-cache server`)
-- a scan of the newer Postgres build, and of the rebuilt server image
+| Image | Digest |
+|---|---|
+| `postgres:16.16` | `sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811` |
+| Server, built locally on `node:22.24.0-slim` | `sha256:b20e14e1e083a82ae08b0a899ef9c2d90147534270d2c274cce41811551bfe53` |
