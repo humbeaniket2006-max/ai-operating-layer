@@ -183,3 +183,12 @@ publishes with it. The image itself was not scanned. What stays:
 - The others are in command line tools and libraries that need local access or a crafted file.
 
 New builds bring new fixes, so fetch them with each [upgrade](../self-hosting.md#upgrades).
+
+**Rebuild check, 2026-12-17.** The server image was rebuilt with Docker's cache: the packages were downloaded again, and
+the app and the final stage were built again. With Compose, the health check, sign-in, an upload from Doctor and the pages
+without provider keys work.
+
+**Pending.** Two checks were not run on 2026-12-17 because of a slow network. Both are planned before 0.1.0 is published:
+
+- a clean rebuild (`docker compose build --no-cache server`)
+- a scan of the newer Postgres build, and of the rebuilt server image
