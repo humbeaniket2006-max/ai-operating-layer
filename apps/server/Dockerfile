@@ -18,6 +18,8 @@ RUN pnpm --filter @orgroot/server... build
 
 FROM node:22.24.0-slim AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# The server only needs node. The package managers in the base image bring known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 # Owned by root, so the server, which runs as node, can't change its own code.
 # Standalone output keeps the monorepo layout: the server lives in apps/server.

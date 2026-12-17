@@ -144,10 +144,13 @@ From source, pull and then repeat the steps in [Run from source](#run-from-sourc
 git pull
 ```
 
-With Compose:
+With Compose. This also fetches the newest builds of the Node and Postgres images, which bring security fixes:
 
 ```bash
-git pull && docker compose up -d --build
+git pull
+docker compose pull db
+docker compose build --pull server
+docker compose up -d
 ```
 
 ## Rotate secrets

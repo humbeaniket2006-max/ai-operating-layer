@@ -21,4 +21,9 @@ describe("docker files", () => {
     expect(run).toContain("USER node");
     expect(run).not.toContain("--chown");
   });
+
+  it("the image has no package manager", () => {
+    const run = read("apps/server/Dockerfile").split(" AS run")[1]!;
+    expect(run).toMatch(/^RUN rm -rf \/usr\/local\/lib\/node_modules \/opt\/yarn-\* /m);
+  });
 });

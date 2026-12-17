@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-16
+## [0.1.0] - 2026-12-17
 
 First release: Doctor and Orgroot Server, both in preview.
 
@@ -77,6 +77,7 @@ First release: Doctor and Orgroot Server, both in preview.
 - At most 512 KB of a request is kept in memory before the token or session check (was 10 MB).
 - Docker Compose publishes the server on `127.0.0.1` only, with a read-only file system and no capabilities.
 - Security headers on every answer, and no public image resizer.
+- The server image no longer contains `npm`, `corepack` and `yarn`, which had known vulnerabilities and were never used.
 
 ### Fixed
 

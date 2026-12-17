@@ -136,6 +136,7 @@ this is marked in `lib/session.ts` and in the [self-hosting guide](../self-hosti
 | Cost sync | Fixed hosts, redirects refused, unknown fields dropped, error text never kept | No finding |
 | Logs | Every `console` call: codes and names only | No finding |
 | Image | Runs as `node` (uid 1000), only port 3000, no secret in the history or the unpacked files | F2, F9 |
+| Base images | Trivy 0.77.0, 2026-12-17 | Package managers removed from the server image; the rest accepted, see section 5 |
 | Compose | No password or default password; the database is not published | F5, F6 |
 | Dependencies | `pnpm audit`, 2026-12-15 | No known vulnerabilities, so no high or critical ones to list |
 | Caddy and https | Caddy 2.11 with a local certificate, sign-in, limit and upload through it | Works |
@@ -147,6 +148,38 @@ this is marked in `lib/session.ts` and in the [self-hosting guide](../self-hosti
 - A certificate from a public authority, and proxies other than Caddy.
 - arm64 and Windows.
 - The real Anthropic and OpenAI APIs. Tests use recorded fixtures.
-- Known vulnerabilities in the base images `node:22.24.0-slim` and `postgres:16.16`. No image scanner was run.
+- A full scan of the `postgres:16.16` build of 2026-12-16; see section 5.
 - The source of the dependencies, apart from the Next.js parts behind F3, F4 and F8.
 - Load from many machines at once, and timing differences measured over a network.
+
+## 5. Base images
+
+Scanned on 2026-12-17 with Trivy 0.77.0 and its database of the same day. The numbers are different high and critical
+CVEs.
+
+| Image | Critical | High | Decision |
+|---|---|---|---|
+| Server, before | 2 | 45 | `npm`, `corepack` and `yarn` removed: the server never runs them |
+| Server, now | 1 | 12 | Accepted, see below. None is in a Node package. |
+| `postgres:16.16`, build of 2026-11-24 | 2 | 56 | Use the newer build: `docker compose pull db` |
+
+No newer tag helps: `22.24.0-slim` is the newest Node 22 image, and `16.16` the newest Postgres 16.
+
+**Server: accepted.** All 13 are in Debian packages, and 6 of them have a Debian fix that the Node image doesn't
+include yet.
+
+- zlib (CVE-2023-45853, critical, and CVE-2026-85091), zstd: Node has its own copies and doesn't load these libraries.
+- glibc, PAM, util-linux, shadow, acl, systemd: need a program with raised rights, or a local user. The server runs as
+  `node`, and Compose forbids new privileges and drops all capabilities.
+- ncurses, gzip, dpkg, perl: command line tools that the server never starts.
+
+**Postgres.** The build of 2026-12-16 has the fixed glibc, OpenSSL and zstd, according to the package list Docker
+publishes with it. The image itself was not scanned. What stays:
+
+- Go standard library (CVE-2025-68121, critical, and others): only in `gosu`, which changes the user at startup and
+  opens no connection.
+- libxml2 (CVE-2026-6653, critical, and others): reached through the `xml` type in SQL, which Orgroot doesn't use.
+  Only someone with the database password can send SQL, and the port is not published.
+- The others are in command line tools and libraries that need local access or a crafted file.
+
+New builds bring new fixes, so fetch them with each [upgrade](../self-hosting.md#upgrades).
