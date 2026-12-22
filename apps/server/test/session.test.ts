@@ -35,7 +35,10 @@ describe("session cookie", () => {
     const v = s.signSession(SECRET, T0);
     const [ver, , nonce, sig] = v.split(".");
     expect(s.verifySession(`${ver}.${T0 + 1}.${nonce}.${sig}`, SECRET, T0)).toBe("invalid"); // body changed
-    expect(s.verifySession(`${v.slice(0, -2)}AA`, SECRET, T0)).toBe("invalid");
+    // Flip one decoded byte. Editing base64url text can leave the bytes unchanged (the last character carries unused bits).
+    const bad = Buffer.from(sig ?? "", "base64url");
+    bad.writeUInt8(bad.readUInt8(0) ^ 0xff, 0);
+    expect(s.verifySession(`${ver}.${T0}.${nonce}.${bad.toString("base64url")}`, SECRET, T0)).toBe("invalid"); // signature changed
     expect(s.verifySession(v, "o".repeat(48), T0)).toBe("invalid");
     expect(s.verifySession(s.signSession(SECRET, T0 + 3_600_000), SECRET, T0)).toBe("invalid");
     for (const junk of ["x", "a.b", "v1..", "...."]) expect(s.verifySession(junk, SECRET, T0)).toBe("invalid");
