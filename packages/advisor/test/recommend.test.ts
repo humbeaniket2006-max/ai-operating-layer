@@ -18,7 +18,10 @@ function pick(input: Input, c?: Catalog, today?: Date): Recommendation {
 const LEVELS = ["low", "medium", "high"] as const;
 const PRIORITIES = ["cost", "balanced", "quality"] as const;
 
-describe.each(PROVIDERS)("example tasks: %s", (provider) => {
+// The companies with a model for every level of work. The others are tested below.
+const FULL = ["anthropic", "openai", "google"] as const;
+
+describe.each(FULL)("example tasks: %s", (provider) => {
   it.each(CASES)("%s", (task, [lo, hi], [least, most]) => {
     const r = pick({ task, provider });
     expect(tier(r.model), r.model).toBeGreaterThanOrEqual(lo);
@@ -40,7 +43,7 @@ describe("high risk in other words", () => {
 
 describe("every combination of ratings, priority and client", () => {
   const all = LEVELS.flatMap((complexity) => LEVELS.flatMap((risk) => LEVELS.flatMap((context_size) =>
-    PRIORITIES.flatMap((priority) => [...PROVIDERS.map((provider) => ({ provider })), ...CLIENTS.filter((c) => c !== "cursor").map((client) => ({ client })), ...PROVIDERS.map((provider) => ({ provider, client: "cursor" as const }))].map((who) => ({ task: "Work on the parser", complexity, risk, context_size, priority, ...who }) as Input)))));
+    PRIORITIES.flatMap((priority) => [...PROVIDERS.map((provider) => ({ provider })), ...CLIENTS.filter((c) => c !== "cursor").map((client) => ({ client })), ...[...FULL, "xai" as const].map((provider) => ({ provider, client: "cursor" as const }))].map((who) => ({ task: "Work on the parser", complexity, risk, context_size, priority, ...who }) as Input)))));
 
   it("gives a supported effort, for the model and for the cheaper option", () => {
     for (const input of all) {
@@ -52,6 +55,11 @@ describe("every combination of ratings, priority and client", () => {
   it("keeps high-risk work, and its cheaper option, at tier 3 and high effort or above", () => {
     for (const input of all.filter((i) => i.risk === "high")) {
       const r = pick(input);
+      // Some companies have no model that strong. The answer then says so.
+      if (r.warnings.join().includes("scored high enough")) {
+        expect(r.confidence).toBe("low");
+        continue;
+      }
       for (const o of [r, r.cheaper_option]) if (o) {
         expect(tier(o.model)).toBeGreaterThanOrEqual(3);
         expect(rank(o.effort)).toBeGreaterThanOrEqual(rank("high"));
@@ -93,6 +101,20 @@ describe("choosing", () => {
     expect(LEVELS.map((complexity) => pick({ task: "Work on the parser", complexity, risk: "low", provider })).map((r) => `${r.model} ${r.effort}`)).toEqual(want);
   });
 
+  it.each([
+    ["deepseek", ["deepseek-flash low", "deepseek-flash high", "deepseek-flash max !"]],
+    ["xai", ["grok-4.7 low", "grok-4.7 xhigh !", "grok-4.7 xhigh !"]],
+    ["mistral", ["mistral-5-nano max", "mistral-5-flash max !", "mistral-5-flash max !"]],
+  ] as const)("%s warns (!) where its scores are too low", (provider, want) => {
+    expect(LEVELS.map((complexity) => pick({ task: "Work on the parser", complexity, risk: "low", provider }))
+      .map((r) => `${r.model} ${r.effort}${r.warnings.join().includes("scored high enough") ? " !" : ""}`)).toEqual(want);
+  });
+
+  it("every step above 1 is backed by a score, except for last_resort models", () => {
+    const top = (m: Catalog["models"][number]) => Math.max(0, ...Object.values(m.coding_benchmark?.results ?? {}).map((r) => r.score));
+    for (const m of catalog.models) if (!m.last_resort) expect(top(m), m.id).toBeGreaterThanOrEqual([0, 45, 50][m.tier - 1]!);
+  });
+
   it("priority moves the answer up and down", () => {
     const steps = PRIORITIES.map((priority) => pick({ task: "Add a date filter to the orders table", client: "claude-code", priority }));
     expect(steps.map((r) => `${r.model} ${r.effort}`)).toEqual(["claude-sonnet-5-6 low", "claude-sonnet-5-6 medium", "claude-opus-5-6 high"]);
@@ -103,7 +125,7 @@ describe("choosing", () => {
   it("asks which company when it cannot tell", () => {
     for (const input of [{}, { client: "cursor" }, { available_models: ["opus", "sol"] }] as Partial<Input>[]) {
       const r = run({ task: "Fix a typo in the README", ...input });
-      expect(r).toMatchObject({ status: "question", question: expect.stringContaining("Claude, GPT or Gemini") });
+      expect(r).toMatchObject({ status: "question", question: expect.stringContaining("Claude, GPT, Gemini, DeepSeek, Grok or Mistral") });
     }
   });
 
@@ -129,8 +151,8 @@ describe("choosing", () => {
 
   it("warns, with low confidence, when the available models are too weak", () => {
     const r = pick({ task: "Fix the payment refund handler", available_models: ["haiku"] });
-    expect(r).toMatchObject({ model: "claude-haiku-5-5", effort: "xhigh", confidence: "low" });
-    expect(r.warnings.join()).toContain("strong enough");
+    expect(r).toMatchObject({ model: "claude-haiku-5-5", effort: "max", confidence: "low" });
+    expect(r.warnings.join()).toContain("scored high enough");
   });
 
   it("confidence follows the ratings supplied", () => {
@@ -211,7 +233,7 @@ describe("catalog", () => {
     const all = catalog.models.flatMap((m) => [m.id, m.name, ...m.aliases].map((s) => s.toLowerCase()));
     expect(new Set(all).size).toBe(all.length);
     for (const m of catalog.models) expect(m.efforts).toEqual(EFFORTS.filter((e) => m.efforts.includes(e)));
-    for (const v of PROVIDERS) expect(catalog.models.filter((m) => m.vendor === v && !m.last_resort).map((m) => m.tier)).toEqual([1, 2, 3]);
+    for (const v of FULL) expect(catalog.models.filter((m) => m.vendor === v && !m.last_resort).map((m) => m.tier)).toEqual([1, 2, 3]);
   });
   it("rejects an entry without a source or date", () => {
     for (const key of ["source_url", "verified_on"]) {

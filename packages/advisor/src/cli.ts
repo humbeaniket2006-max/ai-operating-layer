@@ -13,7 +13,7 @@ With no arguments, starts the MCP server on stdin and stdout.
 
   pick "<task>"      print a recommendation and exit
   --client <name>    claude-code, claude-desktop, codex, cursor or antigravity
-  --provider <name>  anthropic, openai or google
+  --provider <name>  anthropic, openai, google, deepseek, xai or mistral
   --priority <name>  cost, balanced (default) or quality
   --json             print the result as JSON
   -h, --help         show this help

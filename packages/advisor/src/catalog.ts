@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export const CLIENTS = ["claude-code", "claude-desktop", "codex", "cursor", "antigravity"] as const;
-export const PROVIDERS = ["anthropic", "openai", "google"] as const;
+export const PROVIDERS = ["anthropic", "openai", "google", "deepseek", "xai", "mistral"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type Effort = (typeof EFFORTS)[number];
 export type Client = (typeof CLIENTS)[number];

@@ -10,13 +10,21 @@ Any saving starts when you switch for the work that follows.
 
 **It stays with the models you are on.** In Claude apps it suggests only Claude models, in Codex only GPT models and in
 Antigravity only Gemini models. It knows from the name the app gives when it connects. Cursor offers several companies'
-models, so there the calling model says which it is, or Advisor asks you.
+models, so there the calling model says which it is, or Advisor asks you. DeepSeek, Grok and Mistral work the same way.
 
 | Work | Claude | GPT | Gemini |
 |---|---|---|---|
 | Small: a typo, a rename | Haiku 5.5 | Luna | Helium in Antigravity, Flash-Lite elsewhere |
 | Everyday: a feature, tests | Sonnet 5.6 | Sol | Helium |
 | Hard or risky: a race condition, payments | Opus 5.6 | Astra | Neon |
+
+| Work | DeepSeek | Grok | Mistral |
+|---|---|---|---|
+| Small | V4.1 Flash | Grok 4.7 | Mistral 5 Nano |
+| Everyday | V4.1 Flash | Grok 4.7, with a warning | Mistral 5 Flash, with a warning |
+| Hard or risky | V4.1 Flash, with a warning | Grok 4.7, with a warning | Mistral 5 Flash, with a warning |
+
+The warning means no model from that company scored high enough for that level of work. You still get its strongest one.
 
 ## Example
 
@@ -75,7 +83,7 @@ Keep the version pinned. Doctor reports unpinned packages.
 |---|---|
 | `task` | Required. Up to 4,000 characters. |
 | `client` | `claude-code`, `claude-desktop`, `codex`, `cursor` or `antigravity`. Only needed to ask about an app other than the connected one. |
-| `provider` | `anthropic`, `openai` or `google`. Answers stay within it. |
+| `provider` | `anthropic`, `openai`, `google`, `deepseek`, `xai` or `mistral`. Answers stay within it. |
 | `available_models` | The models you can use. Nothing else is recommended. |
 | `priority` | `cost`, `balanced` (default) or `quality` |
 | `complexity`, `risk`, `context_size` | `low`, `medium` or `high`, rated by the calling model. These replace the estimate from the text. |
@@ -92,7 +100,7 @@ The same input gives the same answer until the catalog changes or passes 60 days
 3. Complexity and priority set the model step and the starting effort.
 4. Medium risk needs at least step 2 and medium effort. High risk needs step 3 and at least high effort, whatever the priority.
    If none of your `available_models` reaches that, it names the strongest one, with low confidence and a warning.
-5. If the model is known to score too low at that effort (under 45 for step 2, under 50 for step 3), effort goes up.
+5. Effort goes up to the first level with a score of at least 45 for step 2 or 50 for step 3, if the model has one.
 
 | Priority | Low complexity | Medium | High |
 |---|---|---|---|
@@ -103,12 +111,14 @@ The same input gives the same answer until the catalog changes or passes 60 days
 Work rated high for both complexity and risk gets at least `xhigh` effort where the model has it. A high context size needs at least step 2.
 
 The steps follow the [Artificial Analysis Coding Agent Index](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex),
-which gives each model a score out of 100 and an average API cost per task. Three models are used only when nothing else
+which gives each model a score out of 100 and an average API cost per task. Five models are used only when nothing else
 you have is strong enough:
 
 - **Claude Fable 5.2** scored no higher than Opus 5.6 at any effort level, at a higher cost per task.
 - **GPT-6.1 Terra** scored the same as Sol at max effort and cost more per task.
-- **Gemini 4 Carbon** costs more per token than Neon and scored lower than Neon's best result.
+- **Gemini 4 Carbon** scored the same as Neon at high effort, at more than twice the cost per task.
+- **DeepSeek V4 Pro** costs over three times as much per token as V4.1 Flash, and has no score.
+- **Mistral Large 4** scored lower than Mistral 5 Flash, at twice the cost per task.
 
 Models, prices, scores, effort levels and their sources are in [`rules/models.json`](../../rules/models.json).
 To update a model, change its entry and set `verified_on` to the day you checked the source.
@@ -117,8 +127,10 @@ To update a model, change its entry and set `verified_on` to the day you checked
 
 - **It can miss risky work.** Without ratings it only matches English words. Rate `risk` yourself when a mistake could do harm.
 - **One benchmark decides the steps.** It uses hard, multi-step tasks, so it says little about small ones. Your own code may give a different order.
-- **Some scores are missing.** Haiku, Luna and Terra have a score at max effort only, and Flash-Lite has none. Gemini scores come from a
-  [copy of the index](https://benchlm.ai/benchmarks/aacodingagents), without cost per task.
+- **Some scores are missing.** Haiku, Luna, Terra and the Mistral 5 models have a score at max effort only, Grok at xhigh only, and Flash-Lite and
+  DeepSeek V4 Pro have none.
+- **Mistral 5 Nano and Flash** always get max effort. It is the only level we could confirm.
+- **Meta's Muse models are not included.** We could not confirm a current price.
 - **The score limits (45 and 50) are our choice.**
 - **Prices are API list prices.** Subscription limits and credits work differently, so the lowest-priced model may not use the least of your plan.
 - **Cost per task is an average** over the benchmark, not a quote for your task.

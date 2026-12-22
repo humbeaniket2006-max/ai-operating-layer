@@ -13,7 +13,7 @@ const level = z.enum(["low", "medium", "high"]);
 export const InputSchema = z.object({
   task: z.string().trim().min(1).max(MAX_TASK).describe("What the user wants done, in their words."),
   client: z.enum(CLIENTS).optional().describe("Only if the user asks about another app. The connected app is detected."),
-  provider: z.enum(PROVIDERS).optional().describe("The company that makes the model you are: Claude is anthropic, ChatGPT and GPT are openai, Gemini is google. Answers stay within it."),
+  provider: z.enum(PROVIDERS).optional().describe("The company that makes the model you are: Claude is anthropic, ChatGPT and GPT are openai, Gemini is google, Grok is xai. Give it if you are not running on the app maker's own model. Answers stay within it."),
   available_models: z.array(z.string().max(100)).min(1).max(50).optional().describe("Model IDs or names the user can use. Nothing else is recommended."),
   priority: z.enum(["cost", "balanced", "quality"]).optional().describe("Default: balanced."),
   complexity: level.optional().describe("Your rating of how hard the task is. Overrides the estimate from the text."),

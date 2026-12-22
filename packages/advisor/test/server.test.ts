@@ -82,6 +82,9 @@ describe("the connected app decides the company", () => {
     expect(await ask("cursor-vscode", { provider: "anthropic" })).toMatchObject({ model: "claude-opus-5-6" });
     expect(await ask("claude-code", { provider: "anthropic" })).toMatchObject({ how_to_switch: expect.stringContaining("/model") });
   });
+  it("a DeepSeek model running in another company's app gets DeepSeek models", async () => {
+    expect(await ask("claude-code", { provider: "deepseek", task: "Add a date filter to the orders table" })).toMatchObject({ model: "deepseek-flash", effort: "high" });
+  });
   it("a user can still ask about another app", async () => {
     expect(await ask("claude-code", { client: "codex" })).toMatchObject({ model: "gpt-6.3-astra" });
     expect(await ask("claude-code", { provider: "openai" })).toMatchObject({ model: "gpt-6.3-astra" });

@@ -75,12 +75,19 @@ function supported(m: Model, wanted: number): Effort {
 
 const result = (m: Model, e: Effort) => m.coding_benchmark?.results[e];
 
-/** The wanted effort, or the next one up that is not known to score below the tier's minimum. */
+/** The first effort, from the wanted one up, with a score that reaches the tier's minimum. The wanted one if none is known to. */
 function effortFor(m: Model, bar: Bar): Effort {
   const start = supported(m, bar.effort);
-  const ok = (e: Effort) => (result(m, e)?.score ?? 100) >= MIN_SCORES[bar.tier]!;
-  return EFFORTS.find((e) => m.efforts.includes(e) && EFFORTS.indexOf(e) >= EFFORTS.indexOf(start) && ok(e)) ?? start;
+  const min = MIN_SCORES[bar.tier]!;
+  if (!min) return start;
+  return EFFORTS.find((e) => m.efforts.includes(e) && EFFORTS.indexOf(e) >= EFFORTS.indexOf(start) && (result(m, e)?.score ?? -1) >= min) ?? start;
 }
+
+const topScore = (m: Model) => Math.max(0, ...Object.values(m.coding_benchmark?.results ?? {}).map((r) => r.score));
+
+/** For a model below the bar: the effort it scored best at, else one step above the wanted one. */
+const bestEffort = (m: Model, bar: Bar): Effort =>
+  EFFORTS.find((e) => m.efforts.includes(e) && topScore(m) > 0 && result(m, e)?.score === topScore(m)) ?? supported(m, bar.effort + 1);
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_]+/g, "-");
 const names = (m: Model) => [m.id, m.name, ...m.aliases].map(norm);
@@ -148,16 +155,16 @@ export function recommend(input: Input, catalog: Catalog, today: Date): Recommen
   }
   if (!pool.length) return ask("None of those models are in the catalog for the app you are using. Which models can you choose there?");
   // Never compare across companies: a user on Claude gets Claude models only.
-  if (new Set(pool.map((m) => m.vendor)).size > 1) return ask("Which models are you using: Claude, GPT or Gemini?");
+  if (new Set(pool.map((m) => m.vendor)).size > 1) return ask("Which models are you using: Claude, GPT, Gemini, DeepSeek, Grok or Mistral?");
 
   const priority = input.priority ?? "balanced";
   const bar = barFor(priority, complexity, risk, context);
   const clears = pool.filter((m) => m.tier >= bar.tier)
     .sort((a, b) => Number(!!a.last_resort) - Number(!!b.last_resort) || a.tier - b.tier || cost(a, context) - cost(b, context));
   const best = clears[0];
-  const model = best ?? [...pool].sort((a, b) => b.tier - a.tier || Number(!!a.last_resort) - Number(!!b.last_resort))[0]!;
-  const effort = best ? effortFor(model, bar) : supported(model, bar.effort + 1);
-  if (!best) warnings.push("None of the available models is strong enough for this task by our rating. This is the strongest one; review its work closely.");
+  const model = best ?? [...pool].sort((a, b) => b.tier - a.tier || Number(!!a.last_resort) - Number(!!b.last_resort) || topScore(b) - topScore(a))[0]!;
+  const effort = best ? effortFor(model, bar) : bestEffort(model, bar);
+  if (!best) warnings.push("None of the available models scored high enough in coding tests for this level of work. This is the strongest one. Review its work closely, or use a stronger model from another company.");
 
   const measured = result(model, effort);
 
