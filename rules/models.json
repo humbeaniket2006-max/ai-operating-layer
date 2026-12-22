@@ -1,0 +1,404 @@
+{
+  "$comment": "Models Advisor can recommend. Prices, effort levels and client steps come from the linked pages. tier is Orgroot's own judgement, not a vendor rating: 1 small, 2 everyday, 3 strong, 4 frontier. clients lists where the model was confirmed to be selectable. how_to_switch is null when the steps could not be confirmed.",
+  "clients": {
+    "claude-code": {
+      "name": "Claude Code",
+      "how_to_switch": "Run /model {id}, then /effort {effort}.",
+      "source_url": "https://code.claude.com/docs/en/model-config",
+      "verified_on": "2026-12-22"
+    },
+    "claude-desktop": {
+      "name": "Claude Desktop",
+      "how_to_switch": "Click the model name next to the send button and choose {name}. Click it again, then Effort, then {label}.",
+      "effort_labels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      },
+      "source_url": "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings",
+      "verified_on": "2026-12-22"
+    },
+    "codex": {
+      "name": "Codex",
+      "how_to_switch": "In the CLI, run /model, then choose {id} and {label} reasoning. In the app, use the model and reasoning control under the composer.",
+      "effort_labels": {
+        "low": "Light (low)",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      },
+      "source_url": "https://learn.chatgpt.com/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    "cursor": {
+      "name": "Cursor",
+      "how_to_switch": null,
+      "source_url": "https://docs.grok.com/build/agents-window/models-and-pricing",
+      "verified_on": "2026-12-22"
+    },
+    "antigravity": {
+      "name": "Antigravity",
+      "how_to_switch": "In the app, open the model selector under the prompt box and choose {name} with {label} thinking. In the CLI, run /model, then /effort {effort}.",
+      "effort_labels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra",
+        "max": "Max"
+      },
+      "source_url": "https://antigravity.google/docs/models",
+      "verified_on": "2026-12-22"
+    }
+  },
+  "models": [
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "vendor": "anthropic",
+      "aliases": [
+        "haiku"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "long_context": {
+          "over_tokens": 100000,
+          "input": 0.5,
+          "output": 2.5
+        }
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "vendor": "anthropic",
+      "aliases": [
+        "sonnet"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 2,
+        "output": 10
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "vendor": "anthropic",
+      "aliases": [
+        "opus"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 4,
+        "output": 20
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "vendor": "anthropic",
+      "aliases": [
+        "fable"
+      ],
+      "tier": 4,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 8,
+        "output": 40
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "vendor": "openai",
+      "aliases": [
+        "luna"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 0.2,
+          "output": 0.75
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "vendor": "openai",
+      "aliases": [
+        "terra"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 1,
+        "output": 5,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 2,
+          "output": 7.5
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "vendor": "openai",
+      "aliases": [
+        "sol"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 2,
+        "output": 10,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 4,
+          "output": 15
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "vendor": "openai",
+      "aliases": [
+        "astra"
+      ],
+      "tier": 4,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 8,
+        "output": 40,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 16,
+          "output": 60
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "vendor": "google",
+      "aliases": [
+        "flash-lite"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.3,
+        "output": 2.5
+      },
+      "clients": [],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "vendor": "google",
+      "aliases": [
+        "helium"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "usd_per_million_tokens": {
+        "input": 1.5,
+        "output": 7.5
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "vendor": "google",
+      "aliases": [
+        "neon",
+        "Gemini Neon"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "usd_per_million_tokens": {
+        "input": 3,
+        "output": 15
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "vendor": "google",
+      "aliases": [
+        "carbon",
+        "Gemini Carbon"
+      ],
+      "tier": 4,
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "usd_per_million_tokens": {
+        "input": 4,
+        "output": 20
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    }
+  ]
+}

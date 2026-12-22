@@ -1,0 +1,161 @@
+import { type Catalog, type Client, type Effort, EFFORTS, type Model } from "./catalog.js";
+import { isVague, type Level, readSignals } from "./signals.js";
+
+export type Priority = "cost" | "balanced" | "quality";
+
+export interface Input {
+  task: string;
+  client?: Client | undefined;
+  available_models?: string[] | undefined;
+  priority?: Priority | undefined;
+  complexity?: Level | undefined;
+  risk?: Level | undefined;
+  context_size?: Level | undefined;
+}
+
+export interface Recommendation {
+  status: "recommendation";
+  model: string;
+  effort: Effort;
+  reason: string;
+  /** null when nothing cheaper is suitable. */
+  cheaper_option: { model: string; effort: Effort; trade_off: string } | null;
+  confidence: Level;
+  how_to_switch?: string;
+  catalog_date: string;
+  warnings: string[];
+}
+
+export interface Question {
+  status: "question";
+  question: string;
+  catalog_date: string;
+  warnings: string[];
+}
+
+export const STALE_DAYS = 60;
+const DAY = 86_400_000;
+
+interface Bar { tier: number; effort: number }
+
+/** What the work needs, before risk. effort is an index into EFFORTS. */
+const BARS: Record<Priority, Record<Level, Bar>> = {
+  cost: { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 0 }, high: { tier: 3, effort: 1 } },
+  balanced: { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 1 }, high: { tier: 3, effort: 2 } },
+  quality: { low: { tier: 2, effort: 1 }, medium: { tier: 3, effort: 2 }, high: { tier: 4, effort: 2 } },
+};
+/** The least any priority may choose for this risk. */
+const FLOORS: Record<Level, Bar> = { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 1 }, high: { tier: 3, effort: 2 } };
+
+function barFor(priority: Priority, complexity: Level, risk: Level, context: Level): Bar {
+  const work = BARS[priority][complexity], floor = FLOORS[risk];
+  const bar = { tier: Math.max(work.tier, floor.tier, context === "high" ? 2 : 1), effort: Math.max(work.effort, floor.effort) };
+  // Work that is both hard and high risk gets one more step of effort.
+  if (complexity === "high" && risk === "high") bar.effort = Math.max(bar.effort, 3);
+  return bar;
+}
+
+/** Relative cost of a request with about three input tokens per output token. */
+function cost(m: Model, context: Level): number {
+  const p = m.usd_per_million_tokens;
+  const rate = context === "high" && p.long_context ? p.long_context : p;
+  return rate.input * 3 + rate.output;
+}
+
+/** The wanted effort if the model has it, else the next one up, else its highest. */
+function supported(m: Model, wanted: number): Effort {
+  const levels = EFFORTS.filter((e) => m.efforts.includes(e));
+  return levels.find((e) => EFFORTS.indexOf(e) >= wanted) ?? levels[levels.length - 1]!;
+}
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_]+/g, "-");
+const names = (m: Model) => [m.id, m.name, ...m.aliases].map(norm);
+
+function cheaper(model: Model, effort: Effort, pool: Model[], bar: Bar, risk: Level, context: Level): Recommendation["cheaper_option"] {
+  // Never offer less than the high-risk floor.
+  const floor = risk === "high" ? FLOORS.high : FLOORS.low;
+  const smaller = pool
+    .filter((m) => m.tier < model.tier && m.tier >= floor.tier && cost(m, context) < cost(model, context))
+    .sort((a, b) => b.tier - a.tier || cost(a, context) - cost(b, context))[0];
+  if (smaller) return { model: smaller.id, effort: supported(smaller, bar.effort), trade_off: "A smaller model: more likely to miss edge cases or need a second attempt." };
+  const lower = EFFORTS.filter((e) => model.efforts.includes(e) && EFFORTS.indexOf(e) < EFFORTS.indexOf(effort) && EFFORTS.indexOf(e) >= floor.effort).pop();
+  return lower ? { model: model.id, effort: lower, trade_off: "Less reasoning: fewer checks before it answers." } : null;
+}
+
+function howToSwitch(catalog: Catalog, client: Client | undefined, m: Model, effort: Effort): string | undefined {
+  // Only for a model confirmed to be selectable in that client.
+  if (!client || !m.clients.includes(client)) return undefined;
+  const c = catalog.clients[client];
+  return c.how_to_switch?.replaceAll("{id}", m.id).replaceAll("{name}", m.name).replaceAll("{effort}", effort).replaceAll("{label}", c.effort_labels?.[effort] ?? effort);
+}
+
+/** Pure: the same input, catalog and date always give the same answer. No network, no model call. */
+export function recommend(input: Input, catalog: Catalog, today: Date): Recommendation | Question {
+  // The oldest entry decides, so one refreshed model cannot hide a stale catalog.
+  const catalog_date = [...catalog.models, ...Object.values(catalog.clients)].map((e) => e.verified_on).sort()[0]!;
+  const warnings: string[] = [];
+  const ask = (question: string): Question => ({ status: "question", question, catalog_date, warnings });
+  if ((today.getTime() - Date.parse(catalog_date)) / DAY > STALE_DAYS)
+    warnings.push(`The model catalog was last checked on ${catalog_date}, over ${STALE_DAYS} days ago. Models and prices may have changed.`);
+
+  if (isVague(input.task)) return ask("What should change, and in which part of the project?");
+
+  const text = readSignals(input.task);
+  const complexity = input.complexity ?? text.complexity ?? "medium";
+  const risk = input.risk ?? text.risk;
+  const context = input.context_size ?? text.context_size;
+  if (input.risk && input.risk !== "high" && text.risk === "high")
+    warnings.push(`Risk was rated ${input.risk}, but the task mentions work that is usually high risk. Rate it high if that is right.`);
+
+  if (!input.risk && text.risk === "low" && !text.complexity)
+    warnings.push("The text gave few clues, so risk is a guess. If a mistake could do harm, rate risk high and ask again.");
+
+  let pool: Model[];
+  if (input.available_models) {
+    const wanted = new Set(input.available_models.map(norm));
+    pool = catalog.models.filter((m) => names(m).some((n) => wanted.has(n)));
+    if (!pool.length) return ask("None of the available models are in the catalog. Which Claude, GPT or Gemini models can you use?");
+    // Counted, not repeated: the list is caller text.
+    const unknown = [...wanted].filter((w) => !catalog.models.some((m) => names(m).includes(w))).length;
+    if (unknown) warnings.push(`${unknown} of the available models ${unknown === 1 ? "is" : "are"} not in the catalog and ${unknown === 1 ? "was" : "were"} skipped.`);
+  } else {
+    pool = input.client ? catalog.models.filter((m) => m.clients.includes(input.client!)) : catalog.models;
+    if (!input.client) warnings.push("No client or model list was given, so this compares every model in the catalog.");
+  }
+
+  const priority = input.priority ?? "balanced";
+  const bar = barFor(priority, complexity, risk, context);
+  // Array.sort is stable, so catalog order settles an exact tie.
+  const clears = pool.filter((m) => m.tier >= bar.tier).sort((a, b) => cost(a, context) - cost(b, context) || a.tier - b.tier);
+  const best = clears[0];
+  const model = best ?? [...pool].sort((a, b) => b.tier - a.tier || cost(a, context) - cost(b, context))[0]!;
+  const effort = supported(model, best ? bar.effort : bar.effort + 1);
+  if (!best) warnings.push("None of the available models is strong enough for this task by our rating. This is the strongest one; review its work closely.");
+
+  const rated = Number(input.complexity !== undefined) + Number(input.risk !== undefined);
+  const confidence: Level = !best || (rated < 2 && !input.complexity && !text.complexity) ? "low" : rated === 2 ? "high" : "medium";
+  const how = howToSwitch(catalog, input.client, model, effort);
+  return {
+    status: "recommendation",
+    model: model.id,
+    effort,
+    reason:
+      `Rated ${complexity} complexity, ${risk} risk and ${context} context size${rated ? "" : " from the words in the task"}. ` +
+      (best ? `${model.name} is the lowest-priced option that clears the bar${risk === "high" ? ", which high risk raises" : ""}.` : `${model.name} is the strongest option available.`),
+    cheaper_option: cheaper(model, effort, pool, bar, risk, context),
+    confidence,
+    ...(how ? { how_to_switch: how } : {}),
+    catalog_date,
+    warnings,
+  };
+}
+
+/** One readable line. */
+export function toLine(r: Recommendation | Question): string {
+  const notes = r.warnings.map((w) => ` Note: ${w}`).join("");
+  if (r.status === "question") return r.question + notes;
+  const c = r.cheaper_option;
+  return `Use ${r.model} at ${r.effort} effort (${r.confidence} confidence). ${r.reason} ` +
+    (c ? `Cheaper: ${c.model} at ${c.effort}. ${c.trade_off}` : "No cheaper option is suitable.") +
+    (r.how_to_switch ? ` To switch: ${r.how_to_switch}` : "") + notes;
+}
