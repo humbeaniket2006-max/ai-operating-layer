@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Contributor License Agreement (`CLA.md`), a pull request template, and a Good first
+  contributions section in `CONTRIBUTING.md`.
+
 ## [0.1.0] - 2026-12-17
 
 First release: Doctor and Orgroot Server, both in preview.

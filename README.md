@@ -215,7 +215,7 @@ flowchart LR
 -->
 - Questions and bugs: [GitHub Issues](https://github.com/humbeaniket2006-max/ai-operating-layer/issues)
 - Security reports: see [SECURITY.md](SECURITY.md). Please don't open public issues for vulnerabilities.
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) (pull requests need a signed [CLA](CLA.md))
 
 ## License
 
