@@ -1,4 +1,4 @@
-import { type Catalog, type Client, type Effort, EFFORTS, type Model } from "./catalog.js";
+import { type Catalog, type Client, type Effort, EFFORTS, type Model, type Provider } from "./catalog.js";
 import { isVague, type Level, readSignals } from "./signals.js";
 
 export type Priority = "cost" | "balanced" | "quality";
@@ -6,6 +6,8 @@ export type Priority = "cost" | "balanced" | "quality";
 export interface Input {
   task: string;
   client?: Client | undefined;
+  /** The company whose models the user is on. Answers never leave it. */
+  provider?: Provider | undefined;
   available_models?: string[] | undefined;
   priority?: Priority | undefined;
   complexity?: Level | undefined;
@@ -42,10 +44,13 @@ interface Bar { tier: number; effort: number }
 const BARS: Record<Priority, Record<Level, Bar>> = {
   cost: { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 0 }, high: { tier: 3, effort: 1 } },
   balanced: { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 1 }, high: { tier: 3, effort: 2 } },
-  quality: { low: { tier: 2, effort: 1 }, medium: { tier: 3, effort: 2 }, high: { tier: 4, effort: 2 } },
+  quality: { low: { tier: 2, effort: 1 }, medium: { tier: 3, effort: 2 }, high: { tier: 3, effort: 3 } },
 };
 /** The least any priority may choose for this risk. */
 const FLOORS: Record<Level, Bar> = { low: { tier: 1, effort: 0 }, medium: { tier: 2, effort: 1 }, high: { tier: 3, effort: 2 } };
+
+/** The least coding-benchmark score for each tier. Effort goes up until a model reaches it. */
+const MIN_SCORES: Record<number, number> = { 1: 0, 2: 45, 3: 50 };
 
 function barFor(priority: Priority, complexity: Level, risk: Level, context: Level): Bar {
   const work = BARS[priority][complexity], floor = FLOORS[risk];
@@ -68,6 +73,15 @@ function supported(m: Model, wanted: number): Effort {
   return levels.find((e) => EFFORTS.indexOf(e) >= wanted) ?? levels[levels.length - 1]!;
 }
 
+const result = (m: Model, e: Effort) => m.coding_benchmark?.results[e];
+
+/** The wanted effort, or the next one up that is not known to score below the tier's minimum. */
+function effortFor(m: Model, bar: Bar): Effort {
+  const start = supported(m, bar.effort);
+  const ok = (e: Effort) => (result(m, e)?.score ?? 100) >= MIN_SCORES[bar.tier]!;
+  return EFFORTS.find((e) => m.efforts.includes(e) && EFFORTS.indexOf(e) >= EFFORTS.indexOf(start) && ok(e)) ?? start;
+}
+
 const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_]+/g, "-");
 const names = (m: Model) => [m.id, m.name, ...m.aliases].map(norm);
 
@@ -76,10 +90,24 @@ function cheaper(model: Model, effort: Effort, pool: Model[], bar: Bar, risk: Le
   const floor = risk === "high" ? FLOORS.high : FLOORS.low;
   const smaller = pool
     .filter((m) => m.tier < model.tier && m.tier >= floor.tier && cost(m, context) < cost(model, context))
-    .sort((a, b) => b.tier - a.tier || cost(a, context) - cost(b, context))[0];
-  if (smaller) return { model: smaller.id, effort: supported(smaller, bar.effort), trade_off: "A smaller model: more likely to miss edge cases or need a second attempt." };
+    .sort((a, b) => b.tier - a.tier || Number(!!a.last_resort) - Number(!!b.last_resort) || cost(a, context) - cost(b, context))[0];
   const lower = EFFORTS.filter((e) => model.efforts.includes(e) && EFFORTS.indexOf(e) < EFFORTS.indexOf(effort) && EFFORTS.indexOf(e) >= floor.effort).pop();
-  return lower ? { model: model.id, effort: lower, trade_off: "Less reasoning: fewer checks before it answers." } : null;
+  const now = result(model, effort);
+  const options = [
+    ...(smaller ? [{ m: smaller, e: effortFor(smaller, { tier: smaller.tier, effort: bar.effort }), text: "A smaller model: more likely to miss edge cases or need a second attempt." }] : []),
+    ...(lower ? [{ m: model, e: lower, text: "Less reasoning: fewer checks before it answers." }] : []),
+  ]
+    .map((o) => ({ ...o, r: result(o.m, o.e) }))
+    // A cheaper token price can still cost more per task.
+    .filter((o) => !(o.r?.usd_per_task && now?.usd_per_task && o.r.usd_per_task >= now.usd_per_task))
+    // The best known score first; without scores, the smaller model.
+    .sort((x, y) => (y.r?.score ?? 0) - (x.r?.score ?? 0));
+  const best = options[0];
+  if (!best) return null;
+  const compared = best.r?.usd_per_task && now?.usd_per_task
+    ? ` In coding tests it scored ${best.r.score} against ${now.score}, at about $${best.r.usd_per_task.toFixed(2)} a task instead of $${now.usd_per_task.toFixed(2)}.`
+    : "";
+  return { model: best.m.id, effort: best.e, trade_off: best.text + compared };
 }
 
 function howToSwitch(catalog: Catalog, client: Client | undefined, m: Model, effort: Effort): string | undefined {
@@ -110,27 +138,28 @@ export function recommend(input: Input, catalog: Catalog, today: Date): Recommen
   if (!input.risk && text.risk === "low" && !text.complexity)
     warnings.push("The text gave few clues, so risk is a guess. If a mistake could do harm, rate risk high and ask again.");
 
-  let pool: Model[];
+  let pool = catalog.models.filter((m) => (!input.provider || m.vendor === input.provider) && (!input.client || m.clients.includes(input.client)));
   if (input.available_models) {
     const wanted = new Set(input.available_models.map(norm));
-    pool = catalog.models.filter((m) => names(m).some((n) => wanted.has(n)));
-    if (!pool.length) return ask("None of the available models are in the catalog. Which Claude, GPT or Gemini models can you use?");
+    pool = pool.filter((m) => names(m).some((n) => wanted.has(n)));
     // Counted, not repeated: the list is caller text.
     const unknown = [...wanted].filter((w) => !catalog.models.some((m) => names(m).includes(w))).length;
     if (unknown) warnings.push(`${unknown} of the available models ${unknown === 1 ? "is" : "are"} not in the catalog and ${unknown === 1 ? "was" : "were"} skipped.`);
-  } else {
-    pool = input.client ? catalog.models.filter((m) => m.clients.includes(input.client!)) : catalog.models;
-    if (!input.client) warnings.push("No client or model list was given, so this compares every model in the catalog.");
   }
+  if (!pool.length) return ask("None of those models are in the catalog for the app you are using. Which models can you choose there?");
+  // Never compare across companies: a user on Claude gets Claude models only.
+  if (new Set(pool.map((m) => m.vendor)).size > 1) return ask("Which models are you using: Claude, GPT or Gemini?");
 
   const priority = input.priority ?? "balanced";
   const bar = barFor(priority, complexity, risk, context);
-  // Array.sort is stable, so catalog order settles an exact tie.
-  const clears = pool.filter((m) => m.tier >= bar.tier).sort((a, b) => cost(a, context) - cost(b, context) || a.tier - b.tier);
+  const clears = pool.filter((m) => m.tier >= bar.tier)
+    .sort((a, b) => Number(!!a.last_resort) - Number(!!b.last_resort) || a.tier - b.tier || cost(a, context) - cost(b, context));
   const best = clears[0];
-  const model = best ?? [...pool].sort((a, b) => b.tier - a.tier || cost(a, context) - cost(b, context))[0]!;
-  const effort = supported(model, best ? bar.effort : bar.effort + 1);
+  const model = best ?? [...pool].sort((a, b) => b.tier - a.tier || Number(!!a.last_resort) - Number(!!b.last_resort))[0]!;
+  const effort = best ? effortFor(model, bar) : supported(model, bar.effort + 1);
   if (!best) warnings.push("None of the available models is strong enough for this task by our rating. This is the strongest one; review its work closely.");
+
+  const measured = result(model, effort);
 
   const rated = Number(input.complexity !== undefined) + Number(input.risk !== undefined);
   const confidence: Level = !best || (rated < 2 && !input.complexity && !text.complexity) ? "low" : rated === 2 ? "high" : "medium";
@@ -141,7 +170,8 @@ export function recommend(input: Input, catalog: Catalog, today: Date): Recommen
     effort,
     reason:
       `Rated ${complexity} complexity, ${risk} risk and ${context} context size${rated ? "" : " from the words in the task"}. ` +
-      (best ? `${model.name} is the lowest-priced option that clears the bar${risk === "high" ? ", which high risk raises" : ""}.` : `${model.name} is the strongest option available.`),
+      (best ? `${model.name} is the smallest available model for this level of work${risk === "high" ? ", which high risk raises" : ""}.` : `${model.name} is the strongest option available.`) +
+      (measured ? ` It scored ${measured.score} out of 100 in coding tests at this effort${measured.usd_per_task ? `, at about $${measured.usd_per_task.toFixed(2)} a task` : ""}.` : ""),
     cheaper_option: cheaper(model, effort, pool, bar, risk, context),
     confidence,
     ...(how ? { how_to_switch: how } : {}),

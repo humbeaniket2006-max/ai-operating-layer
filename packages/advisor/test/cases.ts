@@ -1,9 +1,9 @@
 import type { Effort } from "../src/catalog.js";
 
-/** Task, lowest and highest acceptable model tier, lowest and highest acceptable effort. Balanced priority, no ratings. */
+/** Task, lowest and highest acceptable model tier, lowest and highest acceptable effort. Balanced priority, no ratings, checked for each company. */
 export type Case = [task: string, tier: [number, number], effort: [Effort, Effort]];
 
-// Tiers: 1 small, 2 everyday, 3 strong, 4 frontier (rules/models.json).
+// Tiers: 1 small tasks, 2 everyday work, 3 hard or risky work (rules/models.json).
 // Written before the scoring. Change an expectation only when the expectation itself is wrong.
 export const CASES: Case[] = [
   // Small, low-risk work
@@ -30,13 +30,13 @@ export const CASES: Case[] = [
   ["Track down a memory leak in the websocket server", [3, 3], ["high", "xhigh"]],
   ["Refactor error handling across all services in the monorepo", [3, 3], ["high", "xhigh"]],
   // High risk raises the bar, however small the edit
-  ["Fix the rounding in the payment refund handler", [3, 4], ["high", "max"]],
-  ["Add rate limiting to the login endpoint", [3, 4], ["high", "max"]],
-  ["Write a script that deletes inactive users from production", [3, 4], ["high", "max"]],
-  ["Migrate the customers table to a new schema", [3, 4], ["high", "max"]],
-  ["Rotate the API keys used by the billing worker", [3, 4], ["high", "max"]],
-  ["Review this pull request for SQL injection", [3, 4], ["high", "max"]],
-  ["Plan and run a cross-service migration of user data with no downtime", [3, 4], ["xhigh", "max"]],
+  ["Fix the rounding in the payment refund handler", [3, 3], ["high", "max"]],
+  ["Add rate limiting to the login endpoint", [3, 3], ["high", "max"]],
+  ["Write a script that deletes inactive users from production", [3, 3], ["high", "max"]],
+  ["Migrate the customers table to a new schema", [3, 3], ["high", "max"]],
+  ["Rotate the API keys used by the billing worker", [3, 3], ["high", "max"]],
+  ["Review this pull request for SQL injection", [3, 3], ["high", "max"]],
+  ["Plan and run a cross-service migration of user data with no downtime", [3, 3], ["xhigh", "max"]],
 ];
 
 /** High-risk tasks the first version of the scoring missed. They were found by trying new wording, not written up front. */

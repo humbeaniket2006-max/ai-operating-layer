@@ -7,12 +7,13 @@ import { loadCatalog } from "./catalog.js";
 import { recommend, toLine } from "./recommend.js";
 import { createServer, InputSchema, MAX_TASK } from "./server.js";
 
-const HELP = `usage: orgroot-advisor [pick "<task>" [--client <name>] [--priority <name>] [--json]]
+const HELP = `usage: orgroot-advisor [pick "<task>" [--client <name> | --provider <name>] [--priority <name>] [--json]]
 
 With no arguments, starts the MCP server on stdin and stdout.
 
   pick "<task>"      print a recommendation and exit
   --client <name>    claude-code, claude-desktop, codex, cursor or antigravity
+  --provider <name>  anthropic, openai or google
   --priority <name>  cost, balanced (default) or quality
   --json             print the result as JSON
   -h, --help         show this help
@@ -33,7 +34,7 @@ export function main(io: Io): number {
   try {
     const { values, positionals } = parseArgs({
       args: io.argv,
-      options: { help: { type: "boolean", short: "h" }, client: { type: "string" }, priority: { type: "string" }, json: { type: "boolean" } },
+      options: { help: { type: "boolean", short: "h" }, client: { type: "string" }, provider: { type: "string" }, priority: { type: "string" }, json: { type: "boolean" } },
       strict: true,
       allowPositionals: true,
     });
@@ -46,7 +47,7 @@ export function main(io: Io): number {
       return 0;
     }
     if (positionals[0] !== "pick" || positionals.length !== 2) throw new Error('expected: pick "<task>" (see --help)');
-    const input = InputSchema.safeParse({ task: positionals[1], client: values.client, priority: values.priority });
+    const input = InputSchema.safeParse({ task: positionals[1], client: values.client, provider: values.provider, priority: values.priority });
     // The field only, never its value.
     if (!input.success) throw new Error(`invalid ${String(input.error.issues[0]?.path[0])} (see --help; a task can have up to ${MAX_TASK} characters)`);
     const result = recommend(input.data, loadCatalog(), io.now ?? new Date());

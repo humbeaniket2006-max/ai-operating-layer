@@ -57,12 +57,43 @@ describe("server over stdio", () => {
   });
 });
 
+describe("the connected app decides the company", () => {
+  /** Connects under the given name, as an app would, and asks for a hard task. */
+  async function ask(name: string, args: Record<string, unknown> = {}) {
+    const client = new Client({ name, version: "1.0.0" });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI], stderr: "ignore" }));
+    try {
+      return (await client.callTool({ name: "recommend_model", arguments: { task: "Find a deadlock in the queue", ...args } })).structuredContent;
+    } finally {
+      await client.close();
+    }
+  }
+  it.each([
+    ["claude-code", "claude-opus-5-6"],
+    ["claude-ai", "claude-opus-5-6"],
+    ["codex-mcp-client", "gpt-6.3-astra"],
+    ["antigravity-client", "gemini-4-neon"],
+  ])("%s gets %s", async (name, model) => expect(await ask(name)).toMatchObject({ model, how_to_switch: expect.any(String) }));
+
+  it("asks in an app with models from several companies, or an unknown one", async () => {
+    for (const name of ["cursor-vscode", "some-new-app"]) expect(await ask(name)).toMatchObject({ status: "question" });
+  });
+  it("uses the company the calling model gives, and keeps the app's steps", async () => {
+    expect(await ask("cursor-vscode", { provider: "anthropic" })).toMatchObject({ model: "claude-opus-5-6" });
+    expect(await ask("claude-code", { provider: "anthropic" })).toMatchObject({ how_to_switch: expect.stringContaining("/model") });
+  });
+  it("a user can still ask about another app", async () => {
+    expect(await ask("claude-code", { client: "codex" })).toMatchObject({ model: "gpt-6.3-astra" });
+    expect(await ask("claude-code", { provider: "openai" })).toMatchObject({ model: "gpt-6.3-astra" });
+  });
+});
+
 describe("cli", () => {
   it("pick prints one line, or JSON with --json", () => {
     const r = cli("pick", "fix a typo in the README", "--client", "claude-code");
     expect(r).toMatchObject({ status: 0, stderr: "" });
     expect(r.stdout).toMatch(/^Use claude-haiku-5-5 at low effort .*\n$/);
-    expect(JSON.parse(cli("pick", "fix a typo in the README", "--json").stdout)).toMatchObject({ status: "recommendation", effort: "low" });
+    expect(JSON.parse(cli("pick", "fix a typo in the README", "--provider", "openai", "--json").stdout)).toMatchObject({ status: "recommendation", effort: "low" });
   });
   it("--help shows the usage", () => expect(cli("--help").stdout).toContain("usage: orgroot-advisor"));
   it.each([[["pick"]], [["start"]], [["pick", "Add ZEBRAWORD", "--client", "ZEBRAWORD"]], [["pick", "x", "--ZEBRAWORD"]]])("%j exits 2 without repeating the input", (args) => {
