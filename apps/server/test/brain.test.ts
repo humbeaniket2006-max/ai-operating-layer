@@ -28,7 +28,7 @@ describe.skipIf(!url)("Brain access (needs ORGROOT_TEST_DATABASE_URL)", () => {
   let t: Awaited<ReturnType<typeof testDb>>;
   let db: postgres.Sql;
   const people: Record<string, string> = {};
-  const titles = (id: string, on = db) => asPerson(id, async (tx) => (await tx<{ title: string }[]>`select title from cards order by title`).map((r) => r.title), on);
+  const titles = (id: string, on = db) => asPerson(id, async (tx) => (await tx<{ title: string }[]>`select title from cards`).map((r) => r.title).sort(), on);
 
   beforeAll(async () => {
     t = await testDb("brain");
@@ -77,7 +77,7 @@ describe.skipIf(!url)("Brain access (needs ORGROOT_TEST_DATABASE_URL)", () => {
     const alone = Object.fromEntries(await Promise.all([...new Set(ids)].map(async (id) => [id, await titles(id)])));
     const got = await Promise.all(ids.map((id) => asPerson(id, async (tx) => {
       await tx`select pg_sleep(0.005)`;
-      return (await tx<{ title: string }[]>`select title from cards order by title`).map((r) => r.title);
+      return (await tx<{ title: string }[]>`select title from cards`).map((r) => r.title).sort();
     }, db)));
     got.forEach((g, i) => expect(g).toEqual(alone[ids[i]!]));
   });
