@@ -3,6 +3,15 @@
 You need PostgreSQL 13 or newer with the `ltree` extension available, and a database role that owns the
 database. No superuser is needed. The server creates and updates its tables when it starts.
 
+The server also needs a second database role, `orgroot_reader`, which can only read Brain cards. It creates
+the role itself if its own user may create roles, as with Docker Compose. Otherwise the server shows
+`ORG-CFG-006` until a database administrator runs this, with the user from `DATABASE_URL`:
+
+```sql
+CREATE ROLE orgroot_reader NOLOGIN;   -- skip if it exists
+GRANT orgroot_reader TO your_orgroot_user;
+```
+
 ## Configure
 
 ```bash
@@ -115,6 +124,10 @@ With `DATABASE_URL` set in your shell, and `pg_dump` at least as new as the serv
 ```bash
 pg_dump --format=custom --file=orgroot.dump "$DATABASE_URL"
 ```
+
+A backup doesn't include database roles. On a new Postgres server, first create `orgroot_reader` (see the top
+of this page). Without it, `pg_restore` reports errors and the restored database lacks the rules for reading
+cards: create the role, then restore again.
 
 Restore into an empty database, with Orgroot stopped:
 

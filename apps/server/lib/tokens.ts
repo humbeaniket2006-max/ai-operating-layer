@@ -50,4 +50,5 @@ export async function setTeam(id: string, teamId: string | null, db: Sql = sql()
   return (await db`update machines set team_id = ${teamId} where id = ${id}`).count === 1;
 }
 
-export const listTeams = (db: Sql = sql()) => db<{ id: string; name: string }[]>`select id, name from teams order by name, id`;
+/** Every team except the company root. */
+export const listTeams = (db: Sql = sql()) => db<{ id: string; name: string }[]>`select id, name from teams where path <> '' order by name, id`;

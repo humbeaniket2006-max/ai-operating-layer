@@ -9,6 +9,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Groundwork for Brain, with no page or API yet: people and cards on the org tree, and an access rule in
+  Postgres that decides which cards a person may read. It needs a database role, `orgroot_reader`. If the
+  user in `DATABASE_URL` can't create roles, the server shows `ORG-CFG-006` after the upgrade, with the SQL
+  to run. See `docs/self-hosting.md`.
 - `@orgroot/advisor` 0.1.0, not yet published: an MCP server with one tool, `recommend_model`, that
   recommends a model and effort level for a task. Also `orgroot-advisor pick "<task>"` in the terminal.
   It detects the app it runs in and suggests only that company's models. Models, prices, effort levels and

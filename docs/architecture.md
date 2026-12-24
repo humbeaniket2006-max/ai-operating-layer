@@ -48,5 +48,6 @@ provider's `Retry-After`, or waits longer after each failure, up to 6 hours.
 
 ## Startup
 
-The server checks `.env`, the database connection, the `ltree` extension and the migrations, in that order.
+The server checks `.env`, the database connection, the `ltree` extension, the migrations and the
+`orgroot_reader` role, in that order.
 If one fails, it keeps running but serves only a page that names the variable and the fix, with HTTP 503.

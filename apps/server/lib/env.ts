@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Sql } from "./db";
 import type { ErrorCode } from "./errors";
 
 /** Every variable Orgroot Server reads. Also the source for the configuration table in the docs. */
@@ -175,10 +176,21 @@ export function connectionProblem(err: unknown, databaseUrl: string): string {
   return `Can't connect: ${reasons[code] ?? `connection failed${at}`}`;
 }
 
+/** ORG-CFG-006, with the SQL for this server's own database user. */
+async function reader(db: Sql): Promise<Problem> {
+  const [me] = await db<{ name: string }[]>`select quote_ident(current_user) as name`;
+  return {
+    code: "ORG-CFG-006",
+    subject: "DATABASE_URL",
+    problem: "Database role orgroot_reader missing or not granted",
+    fix: `As a database administrator, run CREATE ROLE orgroot_reader NOLOGIN; if it doesn't exist, then GRANT orgroot_reader TO ${me!.name};`,
+  };
+}
+
 type Check = () => Promise<Problem[]>;
 
 /**
- * Required checks, in order: environment, database reachable, ltree available, migrations applied.
+ * Required checks, in order: environment, database reachable, ltree available, migrations applied, orgroot_reader usable.
  * Stops at the first failing stage, since later checks depend on it.
  */
 export async function runStartupChecks(src: Record<string, string | undefined> = process.env): Promise<Problem[]> {
@@ -186,6 +198,7 @@ export async function runStartupChecks(src: Record<string, string | undefined> =
   if (!parsed.ok) return parsed.problems;
   const { default: postgres } = await import("postgres");
   const { migrate } = await import("./db");
+  const { asPerson } = await import("./brain");
   const db = postgres(parsed.env.DATABASE_URL, { max: 1, connect_timeout: 5, onnotice: () => {} });
   try {
     try {
@@ -200,6 +213,7 @@ export async function runStartupChecks(src: Record<string, string | undefined> =
       await migrate(db);
     } catch (err) {
       const e = err as { code?: string; migration?: string };
+      if (e.code === "OR006") return [await reader(db)]; // raised by 0004_brain.sql
       const denied = e.code === "42501";
       const [has] = await db`select exists(select 1 from pg_extension where extname = 'ltree') as ok`;
       if (denied && e.migration && !has?.ok) return [ltree]; // CREATE EXTENSION needs CREATE on the database
@@ -213,7 +227,13 @@ export async function runStartupChecks(src: Record<string, string | undefined> =
       ];
     }
     const [installed] = await db`select exists(select 1 from pg_extension where extname = 'ltree') as ok`;
-    return installed?.ok ? [] : [ltree];
+    if (!installed?.ok) return [ltree];
+    try {
+      await asPerson("", (tx) => tx`select from cards limit 0`, db); // the role is not part of a backup, so a restore can lack it
+    } catch {
+      return [await reader(db)];
+    }
+    return [];
   } finally {
     await db.end({ timeout: 1 });
   }
