@@ -181,14 +181,14 @@ flowchart LR
 
 | Module | What it does | Status |
 |---|---|---|
-| **Doctor** | Grades MCP setups on security, cost, auth and reliability | In preview |
-| **Orgroot Server** | Self-hosted dashboard for all machines and AI cost by team | In preview |
+| **Doctor** | Grades MCP setups on security, cost, auth and reliability | Released |
+| **Orgroot Server** | Self-hosted dashboard for all machines and AI cost by team | Released |
 | **[Advisor](packages/advisor)** | MCP server that recommends a model and effort level for a task | In preview, not on npm yet |
 | **Brain** | Company context as cards on an org tree, served over MCP | Planned |
 | **Guard** | Notice-period access, leak detection, Safe Paste | Planned |
 | **Pulse** | Team progress and AI cost dashboards | Planned |
 
-<!-- Keep this table honest: "In preview" only when tests cover it. -->
+<!-- Keep this table honest: "Released" or "In preview" only when tests cover it. -->
 
 ## Repository
 
