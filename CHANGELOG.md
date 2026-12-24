@@ -9,6 +9,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `@orgroot/advisor` 0.1.0, not yet published: an MCP server with one tool, `recommend_model`, that
+  recommends a model and effort level for a task. Also `orgroot-advisor pick "<task>"` in the terminal.
+  It detects the app it runs in and suggests only that company's models. Models, prices, effort levels and
+  coding benchmark scores are in `rules/models.json`.
 - Contributor License Agreement (`CLA.md`), a pull request template, and a Good first
   contributions section in `CONTRIBUTING.md`.
 

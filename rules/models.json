@@ -1,0 +1,806 @@
+{
+  "$comment": "Models Advisor can recommend. Prices (peak price where there is one), effort levels and client steps come from the linked pages. tier is the model's step within its own company: 1 small tasks, 2 everyday work, 3 hard or risky work. A model needs a score of at least 45 for step 2 and 50 for step 3, so some companies have no model for a step. It follows coding_benchmark, the Artificial Analysis Coding Agent Index (score out of 100, average API cost per task). last_resort models are used only when nothing else available is strong enough. clients lists where the model was confirmed to be selectable. mcp_names are the names clients give when they connect. how_to_switch is null when the steps could not be confirmed.",
+  "clients": {
+    "claude-code": {
+      "name": "Claude Code",
+      "mcp_names": [
+        "claude-code"
+      ],
+      "how_to_switch": "Run /model {id}, then /effort {effort}.",
+      "source_url": "https://code.claude.com/docs/en/model-config",
+      "verified_on": "2026-12-22"
+    },
+    "claude-desktop": {
+      "name": "Claude Desktop",
+      "mcp_names": [
+        "claude-ai"
+      ],
+      "how_to_switch": "Click the model name next to the send button and choose {name}. Click it again, then Effort, then {label}.",
+      "effort_labels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      },
+      "source_url": "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings",
+      "verified_on": "2026-12-22"
+    },
+    "codex": {
+      "name": "Codex",
+      "mcp_names": [
+        "codex-mcp-client"
+      ],
+      "how_to_switch": "In the CLI, run /model, then choose {id} and {label} reasoning. In the app, use the model and reasoning control under the composer.",
+      "effort_labels": {
+        "low": "Light (low)",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      },
+      "source_url": "https://learn.chatgpt.com/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    "cursor": {
+      "name": "Cursor",
+      "mcp_names": [
+        "cursor-vscode"
+      ],
+      "how_to_switch": null,
+      "source_url": "https://docs.grok.com/build/agents-window/models-and-pricing",
+      "verified_on": "2026-12-22"
+    },
+    "antigravity": {
+      "name": "Antigravity",
+      "mcp_names": [
+        "antigravity-client"
+      ],
+      "how_to_switch": "In the app, open the model selector under the prompt box and choose {name} with {label} thinking. In the CLI, run /model, then /effort {effort}.",
+      "effort_labels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra",
+        "max": "Max"
+      },
+      "source_url": "https://antigravity.google/docs/models",
+      "verified_on": "2026-12-22"
+    }
+  },
+  "models": [
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "vendor": "anthropic",
+      "aliases": [
+        "haiku"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "long_context": {
+          "over_tokens": 100000,
+          "input": 0.5,
+          "output": 2.5
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "max": {
+            "score": 30,
+            "usd_per_task": 2.25
+          }
+        }
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "vendor": "anthropic",
+      "aliases": [
+        "sonnet"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 2,
+        "output": 10
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "low": {
+            "score": 48,
+            "usd_per_task": 0.51
+          },
+          "medium": {
+            "score": 50,
+            "usd_per_task": 0.66
+          },
+          "high": {
+            "score": 54,
+            "usd_per_task": 1.0
+          },
+          "xhigh": {
+            "score": 57,
+            "usd_per_task": 1.68
+          },
+          "max": {
+            "score": 57,
+            "usd_per_task": 3.93
+          }
+        }
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "vendor": "anthropic",
+      "aliases": [
+        "opus"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 4,
+        "output": 20
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "low": {
+            "score": 57,
+            "usd_per_task": 1.56
+          },
+          "medium": {
+            "score": 58,
+            "usd_per_task": 1.64
+          },
+          "high": {
+            "score": 59,
+            "usd_per_task": 2.06
+          },
+          "xhigh": {
+            "score": 60,
+            "usd_per_task": 3.11
+          },
+          "max": {
+            "score": 60,
+            "usd_per_task": 10.92
+          }
+        }
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "vendor": "anthropic",
+      "aliases": [
+        "fable"
+      ],
+      "tier": 3,
+      "last_resort": "Scored no higher than Opus 5.6 at any effort level, at a higher cost per task.",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 8,
+        "output": 40
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "low": {
+            "score": 48,
+            "usd_per_task": 2.49
+          },
+          "medium": {
+            "score": 53,
+            "usd_per_task": 2.89
+          },
+          "high": {
+            "score": 58,
+            "usd_per_task": 7.51
+          },
+          "xhigh": {
+            "score": 58,
+            "usd_per_task": 15.47
+          },
+          "max": {
+            "score": 56,
+            "usd_per_task": 44.22
+          }
+        }
+      },
+      "clients": [
+        "claude-code",
+        "claude-desktop",
+        "cursor"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "effort_source_url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "vendor": "openai",
+      "aliases": [
+        "luna"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 0.2,
+          "output": 0.75
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "max": {
+            "score": 26,
+            "usd_per_task": 0.19
+          }
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "vendor": "openai",
+      "aliases": [
+        "terra"
+      ],
+      "tier": 2,
+      "last_resort": "At max effort it scored the same as Sol and cost more per task. No scores at lower effort.",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 1,
+        "output": 5,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 2,
+          "output": 7.5
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "max": {
+            "score": 49,
+            "usd_per_task": 1.53
+          }
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "vendor": "openai",
+      "aliases": [
+        "sol"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 2,
+        "output": 10,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 4,
+          "output": 15
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "low": {
+            "score": 37,
+            "usd_per_task": 0.33
+          },
+          "medium": {
+            "score": 45,
+            "usd_per_task": 0.57
+          },
+          "high": {
+            "score": 47,
+            "usd_per_task": 0.76
+          },
+          "xhigh": {
+            "score": 50,
+            "usd_per_task": 0.9
+          },
+          "max": {
+            "score": 49,
+            "usd_per_task": 1.22
+          }
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "vendor": "openai",
+      "aliases": [
+        "astra"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 8,
+        "output": 40,
+        "long_context": {
+          "over_tokens": 272000,
+          "input": 16,
+          "output": 60
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex",
+        "results": {
+          "low": {
+            "score": 34,
+            "usd_per_task": 0.52
+          },
+          "medium": {
+            "score": 50,
+            "usd_per_task": 1.05
+          },
+          "high": {
+            "score": 54,
+            "usd_per_task": 2.15
+          },
+          "xhigh": {
+            "score": 54,
+            "usd_per_task": 3.35
+          },
+          "max": {
+            "score": 55,
+            "usd_per_task": 6.2
+          }
+        }
+      },
+      "clients": [
+        "codex",
+        "cursor"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "effort_source_url": "https://developers.openai.com/api/docs/models",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "vendor": "google",
+      "aliases": [
+        "flash-lite"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.3,
+        "output": 2.5
+      },
+      "clients": [],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "vendor": "google",
+      "aliases": [
+        "helium"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "usd_per_million_tokens": {
+        "input": 1.5,
+        "output": 7.5
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-claude-code",
+        "results": {
+          "low": {
+            "score": 14,
+            "usd_per_task": 0.22
+          },
+          "medium": {
+            "score": 34,
+            "usd_per_task": 0.63
+          },
+          "high": {
+            "score": 47,
+            "usd_per_task": 1.27
+          },
+          "xhigh": {
+            "score": 50,
+            "usd_per_task": 1.72
+          }
+        }
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "vendor": "google",
+      "aliases": [
+        "neon",
+        "Gemini Neon"
+      ],
+      "tier": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "usd_per_million_tokens": {
+        "input": 3,
+        "output": 15
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-claude-code",
+        "results": {
+          "high": {
+            "score": 55,
+            "usd_per_task": 4.1
+          },
+          "xhigh": {
+            "score": 59,
+            "usd_per_task": 6.86
+          }
+        }
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "vendor": "google",
+      "aliases": [
+        "carbon",
+        "Gemini Carbon"
+      ],
+      "tier": 3,
+      "last_resort": "Scored the same as Neon at high effort, at more than twice the cost per task.",
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "usd_per_million_tokens": {
+        "input": 4,
+        "output": 20
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-claude-code",
+        "results": {
+          "high": {
+            "score": 55,
+            "usd_per_task": 9.75
+          }
+        }
+      },
+      "clients": [
+        "antigravity",
+        "cursor"
+      ],
+      "source_url": "https://aistudio.google.com/docs/pricing",
+      "effort_source_url": "https://aistudio.google.com/docs/thinking?generate-content=true",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "deepseek-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "vendor": "deepseek",
+      "aliases": [
+        "DeepSeek Flash"
+      ],
+      "tier": 2,
+      "efforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.3,
+        "output": 1.2
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-deepseek-harness",
+        "results": {
+          "high": {
+            "score": 47,
+            "usd_per_task": 0.36
+          },
+          "max": {
+            "score": 49,
+            "usd_per_task": 0.43
+          }
+        }
+      },
+      "clients": [],
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "effort_source_url": "https://api-docs.deepseek.com/guides/thinking_mode/",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "vendor": "deepseek",
+      "aliases": [
+        "DeepSeek Pro"
+      ],
+      "tier": 2,
+      "last_resort": "Costs over three times as much per token as V4.1 Flash, with no score to show it is better at coding.",
+      "efforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 1.32,
+        "output": 3.96
+      },
+      "clients": [],
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "effort_source_url": "https://api-docs.deepseek.com/guides/thinking_mode/",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "vendor": "xai",
+      "aliases": [
+        "grok"
+      ],
+      "tier": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "usd_per_million_tokens": {
+        "input": 2,
+        "output": 6,
+        "long_context": {
+          "over_tokens": 256000,
+          "input": 4,
+          "output": 12
+        }
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-grok-build",
+        "results": {
+          "xhigh": {
+            "score": 42,
+            "usd_per_task": 15.35
+          }
+        }
+      },
+      "clients": [
+        "cursor"
+      ],
+      "source_url": "https://docs.grok.com/developers/models",
+      "effort_source_url": "https://docs.grok.com/developers/model-capabilities/text/reasoning",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "mistral-5-nano",
+      "name": "Mistral 5 Nano",
+      "vendor": "mistral",
+      "aliases": [
+        "nano"
+      ],
+      "tier": 1,
+      "efforts": [
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.105,
+        "output": 0.3
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-mistral-vibe",
+        "results": {
+          "max": {
+            "score": 31,
+            "usd_per_task": 0.35
+          }
+        }
+      },
+      "clients": [],
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "effort_source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-mistral-vibe",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "mistral-5-flash",
+      "name": "Mistral 5 Flash",
+      "vendor": "mistral",
+      "aliases": [],
+      "tier": 1,
+      "efforts": [
+        "max"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.21,
+        "output": 0.6
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-mistral-vibe",
+        "results": {
+          "max": {
+            "score": 43,
+            "usd_per_task": 0.67
+          }
+        }
+      },
+      "clients": [],
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "effort_source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-mistral-vibe",
+      "verified_on": "2026-12-22"
+    },
+    {
+      "id": "mistral-large-4-0",
+      "name": "Mistral Large 4",
+      "vendor": "mistral",
+      "aliases": [
+        "mistral-large"
+      ],
+      "tier": 1,
+      "last_resort": "Scored lower than Mistral 5 Flash, at twice the cost per task.",
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "usd_per_million_tokens": {
+        "input": 0.7,
+        "output": 2.1
+      },
+      "coding_benchmark": {
+        "source_url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-mistral-vibe",
+        "results": {
+          "medium": {
+            "score": 30,
+            "usd_per_task": 1.02
+          },
+          "high": {
+            "score": 41,
+            "usd_per_task": 1.34
+          }
+        }
+      },
+      "clients": [],
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "effort_source_url": "https://docs.mistral.ai/inference/conversations/reasoning",
+      "verified_on": "2026-12-22"
+    }
+  ]
+}

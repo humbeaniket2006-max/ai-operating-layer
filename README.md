@@ -183,6 +183,7 @@ flowchart LR
 |---|---|---|
 | **Doctor** | Grades MCP setups on security, cost, auth and reliability | In preview |
 | **Orgroot Server** | Self-hosted dashboard for all machines and AI cost by team | In preview |
+| **[Advisor](packages/advisor)** | MCP server that recommends a model and effort level for a task | In preview, not on npm yet |
 | **Brain** | Company context as cards on an org tree, served over MCP | Planned |
 | **Guard** | Notice-period access, leak detection, Safe Paste | Planned |
 | **Pulse** | Team progress and AI cost dashboards | Planned |
