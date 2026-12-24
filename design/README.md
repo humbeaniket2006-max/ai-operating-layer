@@ -19,7 +19,7 @@ Source of truth for the self-hosted Orgroot Server UI: the dashboard and workspa
 | File | Route in apps/server |
 |---|---|
 | `login.html` | `/login` |
-| `connect.html` | `/oauth/authorize` (planned) |
+| `connect.html` | `/oauth/authorize` |
 | `config-error.html` | shown instead of the app when required `.env` checks fail at startup |
 | `overview.html` | `/` (Overview) |
 | `machines.html` | `/machines` |

@@ -12,6 +12,7 @@ This page covers Orgroot Server and the upload path. Doctor itself is covered by
 | Admin password, `ORGROOT_SECRET` | `.env` on the server | Never |
 | Machine tokens | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET` | Once, when created |
 | Personal tokens for Brain | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET` | Once, when created |
+| Codes and tokens of connected Claude apps | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET`, and an expiry time. Deleted after they expire. | Only to Claude |
 | Brain cards and people | Postgres. No searches, last-used times or usage counts are stored. | Cards: to the people allowed to read them, over `/mcp` |
 | Reports | Postgres: scores, findings, client and server names, config paths with the home folder as `~` | On the dashboard |
 | AI cost | Postgres: a daily total per workspace or project | By team. No user, API key or prompt data is stored. |
@@ -25,7 +26,10 @@ that use plain http, and project paths outside a home folder. The audit lists th
 |---|---|
 | `/login`, `/api/session`, `/api/health` | Open |
 | `POST /api/v1/scans` | A machine token |
-| `POST /mcp` | A personal token |
+| `POST /mcp` | A personal token, or the access token of a connected Claude app |
+| `/.well-known/oauth-*` | Open: addresses only |
+| `/oauth/authorize`, `/oauth/confirm` | Open. Connecting needs a personal token. |
+| `POST /oauth/token` | A code or a refresh token |
 | All other pages and API routes | A signed-in session |
 
 ## Threats
@@ -40,6 +44,12 @@ and nothing else. Revoking it takes effect at once. The database holds only keye
 hashes, so a copy of the database without `ORGROOT_SECRET` doesn't reveal or allow tokens. Doctor takes its
 token only from an environment variable, because other users of a computer can see command-line arguments,
 and sends it only to the address you pass, without following redirects.
+
+**Connected Claude apps.** A code is sent only to `https://claude.ai/api/mcp/auth_callback`, works once within
+60 seconds, and needs the PKCE verifier that Claude kept. An access token works for one hour, on `/mcp` only. A
+refresh token is replaced on every use. A code or refresh token used twice ends the connection. A fake page
+could still ask a person for their personal token, so they should check the address first. The
+[design](security/brain-oauth.md) lists the decisions and threats.
 
 **Session theft.** The session cookie is signed, HttpOnly, SameSite=Strict and, except on localhost, Secure.
 A session ends after 12 hours. Changes from other sites are refused by their Origin. Signing out removes the

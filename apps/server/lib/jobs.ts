@@ -1,6 +1,7 @@
 import { enabledProviders, PROVIDERS, retryKeyErrors, syncProvider } from "./cost/sync";
 import { sql, type Sql } from "./db";
 import { env, type Env } from "./env";
+import { pruneOauth } from "./oauth";
 
 const TICK_MS = 5 * 60_000;
 
@@ -10,10 +11,11 @@ export async function pruneScans(days: number, db: Sql = sql()): Promise<number>
   return (await db`delete from scans where received_at < now() - make_interval(days => ${days})`).count;
 }
 
-/** One round: delete old scans, and sync each provider that is due. One failing job never stops the others. */
+/** One round: delete old scans and expired sign-ins, and sync each provider that is due. One failing job never stops the others. */
 export async function tick(e: Env = env(), db: Sql = sql()): Promise<void> {
   const jobs: [string, Promise<unknown>][] = [
     ["deleting old scans", pruneScans(e.ORGROOT_SCAN_RETENTION_DAYS, db)],
+    ["deleting expired sign-ins", pruneOauth(db)],
     ...enabledProviders(e).map((p): [string, Promise<unknown>] => [`${PROVIDERS[p].label} cost sync`, syncProvider(p, e[PROVIDERS[p].keyName]!, e.ORGROOT_COST_SYNC_HOURS, db)]),
   ];
   const done = await Promise.allSettled(jobs.map(([, p]) => p));

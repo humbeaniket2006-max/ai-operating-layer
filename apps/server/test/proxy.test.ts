@@ -34,7 +34,7 @@ describe("proxy while startup checks fail", () => {
 
   it("answers API routes with 503 and the catalog code, leaving health to its handler", async () => {
     problems = [{ code: "ORG-CFG-003", subject: "DATABASE_URL", problem: "Can't connect", fix: "f" }];
-    for (const p of ["/api/v1/scans", "/mcp"]) {
+    for (const p of ["/api/v1/scans", "/mcp", "/oauth/token", "/.well-known/oauth-authorization-server"]) {
       const r = await proxy(req(p));
       expect(r.status, p).toBe(503);
       expect(await r.json(), p).toMatchObject({ code: "ORG-CFG-003", message: "Database unreachable. This server is not ready." });
@@ -51,7 +51,7 @@ describe("proxy while startup checks fail", () => {
 
 describe("proxy session guard", () => {
   it("lets public paths through without a session", async () => {
-    for (const p of ["/login", "/api/session", "/api/health", "/api/v1/scans", "/mcp"]) expect(passes(await proxy(req(p))), p).toBe(true);
+    for (const p of ["/login", "/api/session", "/api/health", "/api/v1/scans", "/mcp", "/oauth/authorize", "/oauth/confirm", "/oauth/token", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server"]) expect(passes(await proxy(req(p))), p).toBe(true);
   });
 
   it("sends pages without a valid session to /login with an absolute same-host Location (the adapter relativizes it)", async () => {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
@@ -315,6 +316,34 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     expect((await go("/mcp", { method: "POST", body: "{}" })).status).toBe(401);
     expect((await go("/mcp")).status).toBe(405);
     expect(log).not.toMatch(/qwertysearch|orgr_pt_/);
+  });
+
+  it("connects a Claude app over HTTP, and logs no code, token or verifier", async () => {
+    const [p] = await database.db<{ id: string }[]>`insert into people (name, path, level) values ('App', '', 1) returning id`;
+    const { token } = (await createPersonalToken(p!.id, SECRET, database.db))!;
+    const unauthorized = await go("/mcp", { method: "POST", body: "{}" });
+    const metadata = /resource_metadata="([^"]+)"/.exec(unauthorized.headers.get("www-authenticate")!)![1]!;
+    const { resource, authorization_servers } = await (await go(new URL(metadata).pathname)).json();
+    expect(await (await go("/.well-known/oauth-authorization-server")).json()).toMatchObject({ issuer: authorization_servers[0], code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true });
+
+    const verifier = "verifier-".padEnd(43, "x");
+    const back = "https://claude.ai/api/mcp/auth_callback";
+    const request = { client_id: "https://claude.ai/oauth/mcp-client-metadata", redirect_uri: back, response_type: "code", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", state: "s", resource };
+    const page = await go(`/oauth/authorize?${new URLSearchParams(request)}`);
+    expect([page.status, page.headers.get("content-security-policy")]).toEqual([200, "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self' https://claude.ai"]);
+    expect((await go("/login")).headers.get("content-security-policy")).toContain("form-action 'self'"); // every other page: nowhere else
+    expect((await go("/login")).headers.get("content-security-policy")).not.toContain("claude.ai");
+
+    const sent = await go("/oauth/confirm", { method: "POST", headers: { origin: authorization_servers[0] }, body: new URLSearchParams({ ...request, token }) });
+    const code = new URL(sent.headers.get("location")!).searchParams.get("code")!;
+    const form = { grant_type: "authorization_code", code, client_id: request.client_id, redirect_uri: back, code_verifier: verifier, resource };
+    const tokens = await (await go("/oauth/token", { method: "POST", body: new URLSearchParams(form) })).json();
+    const list = () => go("/mcp", { method: "POST", headers: { authorization: `Bearer ${tokens.access_token}`, accept: "application/json, text/event-stream", "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' });
+    expect((await list()).status).toBe(200);
+    expect((await go("/people", { headers: { authorization: `Bearer ${tokens.access_token}` } })).status).toBe(307);
+    expect((await go("/oauth/token", { method: "POST", body: new URLSearchParams(form) })).status).toBe(400);
+    expect((await list()).status).toBe(401);
+    expect(log).not.toMatch(/orgr_|verifier-/);
   });
 
   it("never logs the password or the secret", () => {

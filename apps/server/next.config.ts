@@ -21,6 +21,8 @@ const config: NextConfig = {
         { key: "referrer-policy", value: "same-origin" },
       ],
     },
+    // Browsers apply form-action to the redirect after a form too: Connect ends at Claude. The later rule wins.
+    { source: "/oauth/authorize", headers: [{ key: "content-security-policy", value: "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self' https://claude.ai" }] },
   ],
   // `import css from "./x.css?raw"` returns the text; used to inline styles in the configuration error page.
   turbopack: { rules: { "*.css": { condition: { query: "?raw" }, type: "text" } } },

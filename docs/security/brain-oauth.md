@@ -1,6 +1,7 @@
 # Sign-in for the Claude apps: design
 
-Status: proposed on 24 December 2026, not built.
+Status: built on 24 December 2026. Not yet tested with a real Claude app, because that needs a public https
+address. The official MCP client library signs in, reads a card and refreshes its token in the tests.
 
 Claude on the web, desktop and mobile can't send a personal token. They connect with OAuth: Claude opens an
 Orgroot page in the browser, the person confirms who they are, and Claude gets its own short-lived token.
@@ -42,7 +43,7 @@ connect again. That is the price of noticing a stolen refresh token.
 | `GET /.well-known/oauth-protected-resource` and `.../mcp` | Names `<public URL>/mcp` and its authorization server |
 | `GET /.well-known/oauth-authorization-server` | Endpoints, S256, public clients only, client ID documents supported, `iss` in answers |
 | `GET /oauth/authorize` | The Connect page. An unknown client or redirect address gets an error page, never a redirect. |
-| `POST /oauth/authorize` | Checks everything again, then the personal token, then redirects to Claude with the code, `state` and `iss` |
+| `POST /oauth/confirm` | Checks everything again, then the personal token, then redirects to Claude with the code, `state` and `iss` |
 | `POST /oauth/token` | Exchanges a code or a refresh token. Form-encoded, at most 4 KB. |
 | `POST /mcp` | Also accepts access tokens. Its 401 answer says where to find the metadata. |
 
@@ -55,6 +56,8 @@ connect again. That is the price of noticing a stolen refresh token.
 | The page inside a frame (clickjacking) | Already refused by `X-Frame-Options` and `frame-ancestors` |
 | A token meant for another server | `resource` must be this server's `/mcp` address |
 | A fake page that asks for the personal token | Not preventable by Orgroot. The page shows the server's address, and the guide says to paste the token only there. The admin can revoke it. |
+| Someone sends a person the link of a sign-in they started in their own Claude account | Claude must check that `state` belongs to the browser that started the sign-in. Orgroot can't check it. The page tells people to close it if they didn't start from Claude. |
+| Endless token requests that fill the database | 60 per minute for each personal token, then `429` with `slow_down` |
 | A wrong server mixed in (mix-up) | `iss` in every redirect |
 | Tokens in logs or addresses | Codes are in the redirect address, as OAuth requires, and die after one use. Tokens are never in an address or a log. |
 
@@ -67,18 +70,18 @@ shows them, and deletes expired rows in a cleanup job.
 ## Before you open a server to the internet
 
 Claude connects from Anthropic's servers, so the address must be public and use https. The admin sign-in then
-becomes public too. Publish only `/mcp`, `/oauth/` and `/.well-known/` if your proxy can limit paths, and
-keep the rest on your network.
+becomes public too. Publish only the paths Claude needs; see [self-hosting](../self-hosting.md#connecting-the-claude-apps).
 
 ## Tests that must pass
 
 - Wrong verifier, wrong client, wrong redirect address, wrong resource, expired code
 - A code used twice and an old refresh token used again: both revoke the connection
+- An old refresh token used again during a refresh: the connection still ends
 - Revoked personal token and exited person: the app is refused at once
 - Two parallel exchanges of one code, or of one refresh token: exactly one succeeds
 - An access token does not open the dashboard or the upload API, and a refresh token does not open `/mcp`
 - No code, token or verifier in the log
-- A real Claude app returns a card. If this was not run, the report says so.
+- A real Claude app returns a card. **Not run yet.**
 
 ## Not included
 

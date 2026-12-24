@@ -1,6 +1,6 @@
 import { KNOWN_PREFIX } from "@orgroot/doctor/secrets";
 
-const ORGROOT_TOKEN = /orgr_[mp]t_[0-9A-Za-z]{20,}/;
+const ORGROOT_TOKEN = /orgr_[a-z]{2}_[0-9A-Za-z]{20,}/;
 // user:password@ in a URL, unless the password is already masked ("FAKE****" or "****").
 const URL_PASSWORD = /:\/\/[^\s/:@]{0,256}:(?![^\s/@*]{0,4}\*{4}@)[^\s/@]{1,1024}@/;
 

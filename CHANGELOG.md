@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Sign-in for the Claude apps (OAuth). A person adds `https://<your server>/mcp` as a connector in Claude and
+  confirms with their personal token. Not yet tested with a real Claude app. See `docs/brain.md`.
 - Brain and People pages: write cards, set who can read them, add people, create and revoke their tokens, and
   see the cards one person can read. A card that seems to hold a key is refused. Teams can sit under other
   teams. See `docs/brain.md`.
