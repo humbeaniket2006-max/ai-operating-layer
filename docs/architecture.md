@@ -21,7 +21,7 @@ flowchart LR
 | `packages/doctor` | The CLI. Finds MCP config files, runs the checks and prints a report. With `--upload` it sends the report, with private parts removed. |
 | `rules/` | Title, OWASP id, severity and fix of each check, as JSON. Used by Doctor and the dashboard. |
 | `apps/server/app` | Next.js pages and API routes. |
-| `apps/server/lib` | Configuration, database, sessions, tokens, ingest, grades, findings and cost sync. |
+| `apps/server/lib` | Configuration, database, sessions, tokens, ingest, grades, findings, cost sync, and Brain's card access and MCP server. |
 | `apps/server/db/migrations` | SQL files, applied once each at startup. |
 | `design/` | The design kit the dashboard is built from. Tests compare the app's styles, images and error texts with it. |
 

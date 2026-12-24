@@ -7,7 +7,7 @@ never edits configuration and never shows a key. Restart the server after a chan
 |---|---|---|---|
 | `ORGROOT_PUBLIC_URL` | Yes | Public URL of this instance, used for links and secure cookies | `https://orgroot.example.internal` |
 | `DATABASE_URL` | Yes | Postgres connection string | `postgres://orgroot:change-me@db:5432/orgroot` |
-| `ORGROOT_SECRET` | Yes | Signs sessions and hashes machine tokens | `(output of openssl rand -base64 48)` |
+| `ORGROOT_SECRET` | Yes | Signs sessions and hashes tokens | `(output of openssl rand -base64 48)` |
 | `ORGROOT_ADMIN_PASSWORD` | Yes | Protects the dashboard | `(a long passphrase)` |
 | `ANTHROPIC_ADMIN_KEY` | No | Reads Anthropic cost by workspace for AI cost by team | `sk-ant-admin01-...` |
 | `OPENAI_ADMIN_KEY` | No | Reads OpenAI cost by project for AI cost by team | `sk-admin-...` |

@@ -20,7 +20,7 @@ export const ENV_VARS = {
   },
   ORGROOT_SECRET: {
     required: true,
-    purpose: "Signs sessions and hashes machine tokens",
+    purpose: "Signs sessions and hashes tokens",
     rule: "Under 32 characters",
     fix: "Add 32+ random bytes: openssl rand -base64 48",
     example: "(output of openssl rand -base64 48)",

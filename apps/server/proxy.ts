@@ -6,8 +6,8 @@ import { SESSION_COOKIE, verifySession } from "./lib/session";
 
 const NO_STORE = { "cache-control": "no-store" };
 
-/** Paths reachable without a session. /api/v1/* authenticates with machine tokens instead. */
-const isPublic = (path: string) => path === "/login" || path === "/api/session" || path === "/api/health" || path.startsWith("/api/v1/");
+/** Paths reachable without a session. /api/v1/* authenticates with machine tokens and /mcp with personal tokens instead. */
+const isPublic = (path: string) => path === "/login" || path === "/api/session" || path === "/api/health" || path === "/mcp" || path.startsWith("/api/v1/");
 
 /**
  * Same-origin redirect. The Location must be absolute here: Next.js parses it with new URL() and no base
@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const problems = await startupProblems();
   if (problems.length) {
     if (pathname === "/api/health") return NextResponse.next();
-    if (pathname.startsWith("/api/")) {
+    if (pathname.startsWith("/api/") || pathname === "/mcp") {
       const code = problems[0]!.code;
       return Response.json(
         { code, message: `${CATALOG[code].title}. This server is not ready.`, fix: "Fix the variables listed on the configuration error page or in the server log, then restart." },
