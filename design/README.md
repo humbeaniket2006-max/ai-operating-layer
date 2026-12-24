@@ -45,7 +45,7 @@ All numbers in the screens are sample data for layout. The real app shows only r
 |---|---|---|
 | `glass-box.png` | 200 px | Empty state: no machines yet |
 | `glass-gauge.png` | 200 px | Empty state: AI cost is off |
-| `glass-folder.png` | 200 px | Empty state: no open findings |
+| `glass-folder.png` | 200 px | Empty state: no open findings, no cards |
 | `glass-terminal.png` | 200 px | Panel error (ORG-UI-500) |
 | `glass-padlock.png` | 200 px | Configuration error page |
 | `glass-key.png` | 200 px | Spare, same set |

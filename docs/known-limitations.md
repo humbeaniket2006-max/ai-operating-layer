@@ -4,7 +4,7 @@
 |---|---|---|
 | Docker | Tested on amd64 (Intel, OrbStack) only. arm64, which includes Apple silicon, is untested. | On arm64, check `docker compose ps` after the first start, or [run from source](self-hosting.md#run-from-source). |
 | Sign-in limit | Failed attempts are counted in memory. A restart clears them, and several server processes don't share them. | Run one server process. |
-| Brain | No page yet to add people, cards or personal tokens. Search matches English word forms and shared words, not meaning. The limit on requests is in memory, like the sign-in limit. | |
+| Brain | No sign-in for the Claude apps yet (OAuth); tools that can send a token work. Search matches English word forms and shared words, not meaning. The limit on requests is in memory, like the sign-in limit. Two admins who edit one card at once: the last save wins. | See [brain.md](brain.md). |
 | Teams | Teams can't be renamed or deleted, and there is one level of teams. | |
 | One administrator | There is one shared password, with no user accounts or roles. | |
 | AI cost: period | Cost runs through yesterday (UTC). Today is never included, and a provider may still correct recent days. | |

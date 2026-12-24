@@ -7,7 +7,7 @@ import { listSources, money } from "../../../lib/cost/read";
 import { enabledProviders, PROVIDERS } from "../../../lib/cost/sync";
 import { env, ENV_VARS } from "../../../lib/env";
 import { panel } from "../../../lib/panel";
-import { teamsWithMachines } from "../../../lib/teams";
+import { teamNodes, teamsWithMachines } from "../../../lib/teams";
 import { CostOff, CostWaiting } from "../cost-panels";
 import { AddTeam, Mapping } from "./client";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Orgroot · Settings" };
 export default async function SettingsPage() {
   const e = env();
   const providers = enabledProviders(e);
-  const [teams, sources] = await Promise.all([panel("Teams", teamsWithMachines().then((r) => [...r])), panel("Workspace mapping", listSources(providers).then((r) => [...r]))]);
+  const [teams, sources] = await Promise.all([panel("Teams", Promise.all([teamsWithMachines(), teamNodes()]).then(([rows, nodes]) => ({ rows: [...rows], nodes }))), panel("Workspace mapping", listSources(providers).then((r) => [...r]))]);
   const days = e.ORGROOT_SCAN_RETENTION_DAYS;
   const values = [
     { name: "ORGROOT_SCAN_RETENTION_DAYS", value: days === 0 ? "0 · keep forever" : `${days} days` },
@@ -42,19 +42,19 @@ export default async function SettingsPage() {
       <div className="row2" style={{ marginTop: 24, alignItems: "flex-start" }}>
         <section className="card" style={{ flex: "1 1 340px", minWidth: 0 }} aria-label="Teams">
           <div className="card-h">
-            Teams {teams.data && <small>{teams.data.length}</small>}
+            Teams {teams.data && <small>{teams.data.rows.length}</small>}
           </div>
           {teams.requestId !== undefined ? (
             <PanelError requestId={teams.requestId} />
           ) : (
             <>
-              {teams.data.length === 0 ? (
+              {teams.data.rows.length === 0 ? (
                 <div className="card-b" style={{ color: "var(--text-2)" }}>
                   No teams yet. Add one, then assign machines and workspaces to it.
                 </div>
               ) : (
                 <Table minWidth={0} columns={[{ label: "Team" }, { label: "Path" }, { label: "Machines", num: true }]}>
-                  {teams.data.map((t) => (
+                  {teams.data.rows.map((t) => (
                     <tr key={t.id}>
                       <td>{t.name}</td>
                       <td className="mono" style={{ overflowWrap: "anywhere" }}>
@@ -65,7 +65,7 @@ export default async function SettingsPage() {
                   ))}
                 </Table>
               )}
-              <AddTeam />
+              <AddTeam teams={teams.data.nodes} />
             </>
           )}
         </section>
@@ -81,7 +81,7 @@ export default async function SettingsPage() {
             <CostWaiting failed={false} />
           ) : (
             <Mapping
-              teams={teams.data?.map(({ id, name }) => ({ id, name })) ?? []}
+              teams={teams.data?.rows.map(({ id, name }) => ({ id, name })) ?? []}
               sources={sources.data.map((s) => ({ provider: s.provider, providerName: PROVIDERS[s.provider].label, id: s.source_id, label: s.label, teamId: s.team_id, cost: money(s.cents) }))}
             />
           )}

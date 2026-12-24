@@ -50,5 +50,7 @@ export async function setTeam(id: string, teamId: string | null, db: Sql = sql()
   return (await db`update machines set team_id = ${teamId} where id = ${id}`).count === 1;
 }
 
-/** Every team except the company root. */
-export const listTeams = (db: Sql = sql()) => db<{ id: string; name: string }[]>`select id, name from teams where path <> '' order by name, id`;
+/** Every team except the company root, named with the teams above it: "Sales › Field sales". */
+export const listTeams = (db: Sql = sql()) => db<{ id: string; path: string; name: string }[]>`
+  select t.id, t.path::text as path, (select string_agg(a.name, ' › ' order by nlevel(a.path)) from teams a where a.path @> t.path and a.path <> '') as name
+  from teams t where t.path <> '' order by name, t.id`;

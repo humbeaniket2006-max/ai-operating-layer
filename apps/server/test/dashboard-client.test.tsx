@@ -85,7 +85,7 @@ describe("Change team", () => {
 
 describe("Settings", () => {
   it("Add team: posts the name, clears the field; a refusal shows on the field", async () => {
-    render(<AddTeam />);
+    render(<AddTeam teams={[{ path: "", name: "Whole company" }, { path: "growth", name: "Growth" }]} />);
     const input = screen.getByLabelText<HTMLInputElement>("New team");
     fireEvent.change(input, { target: { value: "Design" } });
     answer(409, { message: "A team with this name already exists." });
@@ -94,7 +94,7 @@ describe("Settings", () => {
     expect(input.value).toBe("Design");
     answer(201, { id: "3" });
     await click("Add team");
-    expect(sent()).toEqual({ name: "Design" });
+    expect(sent()).toEqual({ name: "Design", parent: "" });
     expect(input.value).toBe("");
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });

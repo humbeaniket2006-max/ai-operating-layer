@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 export const EMPTY_IMAGES = {
   "no-machines": "/images/glass-box.png",
   "cost-off": "/images/glass-gauge.png",
+  "no-cards": "/images/glass-folder.png",
   "no-findings": "/images/glass-folder.png",
 } as const;
 

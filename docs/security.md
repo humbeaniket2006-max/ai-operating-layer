@@ -58,6 +58,9 @@ report or `.env`.
 
 **Reading cards.** The server's own database user sees every card, so cards are read for a person as
 `orgroot_reader`, in a read-only transaction. That role can read only `cards`, and Postgres decides which ones.
+The dashboard's admin sees and edits every card. A card that holds a key in a known format is refused; a
+password in plain words can't be recognized.
+
 The MCP server at `/mcp` has two tools, both read-only. Access is checked again on every request, so a revoked
 token or an exited person loses access at once. A hidden card and a missing card get the same answer.
 

@@ -6,6 +6,7 @@ import { Button } from "../../../components/Button";
 import { Field } from "../../../components/Field";
 import { Table } from "../../../components/Table";
 import { Toast } from "../../../components/Toast";
+import type { TeamNode } from "../../../lib/brain-shared";
 import { send } from "../send";
 
 type Team = { id: string; name: string };
@@ -13,14 +14,14 @@ export type Source = { provider: string; providerName: string; id: string; label
 
 const JSON_TYPE = { "content-type": "application/json" };
 
-export function AddTeam() {
+export function AddTeam({ teams }: { teams: readonly TeamNode[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const add = async (form: HTMLFormElement) => {
     setBusy(true);
     setError("");
-    const { status, body } = await send("/api/settings", { method: "POST", headers: JSON_TYPE, body: JSON.stringify({ name: new FormData(form).get("name") }) });
+    const { status, body } = await send("/api/settings", { method: "POST", headers: JSON_TYPE, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
     setBusy(false);
     if (status !== 201) return setError(body.code ? `${body.message} ${body.code}` : (body.message ?? "This server didn't answer. Try again."));
     form.reset();
@@ -37,6 +38,15 @@ export function AddTeam() {
     >
       <div style={{ flex: 1, minWidth: 180 }}>
         <Field id="t-name" name="name" type="text" label="New team" placeholder="Design" required maxLength={64} autoComplete="off" error={error || undefined} />
+      </div>
+      <div style={{ flex: 1, minWidth: 140 }}>
+        <Field id="t-parent" name="parent" type="select" label="Under">
+          {teams.map((t) => (
+            <option key={t.path} value={t.path}>
+              {t.name}
+            </option>
+          ))}
+        </Field>
       </div>
       <Button type="submit" loading={busy}>
         Add team
