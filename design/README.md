@@ -25,6 +25,9 @@ Source of truth for the self-hosted Orgroot Server UI: the dashboard and workspa
 | `machine.html` | `/machines/[id]` |
 | `findings.html` | `/findings` |
 | `cost.html` | `/cost` |
+| `brain.html` | `/brain` |
+| `brain-card.html` | `/brain/[id]`, and `/brain/new` for a new card |
+| `people.html` | `/people` |
 | `settings.html` | `/settings` (teams and workspace mapping) |
 | `errors.html` | reference only: every error placement and the catalog |
 | `components.html` | reference only: every component and state |

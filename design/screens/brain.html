@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Brain</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="brain.html" aria-current="page">Brain</a><a href="people.html">People</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow">Brain</div><h1 class="title">Company cards. <span class="soft">AI tools get only the cards each person may read.</span></h1></div><a class="btn" href="brain-card.html">New card <span class="ar" aria-hidden="true">→</span></a></div>
+<section class="card rise" style="margin-top:28px" aria-label="Stale cards">
+<div class="card-h">Stale cards <small>2 past their date · AI tools show a warning with them</small></div>
+<div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th>Card</th><th>Owner</th><th class="num">Valid until</th></tr></thead><tbody>
+<tr><td><a href="brain-card.html">Price list 2026</a></td><td>Daniel Okoye</td><td class="num">30 Nov 2026</td></tr>
+<tr><td><a href="brain-card.html">Holiday calendar</a></td><td>No owner</td><td class="num">1 Dec 2026</td></tr>
+</tbody></table></div></section>
+<div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+<div class="field"><label for="b-team">Team</label><select id="b-team" class="select"><option>All teams</option><option>Whole company</option><option>Design</option><option>Sales</option><option>Sales › Field sales</option><option>Support</option></select></div>
+<div class="field"><label for="b-label">Label</label><select id="b-label" class="select"><option>All labels</option><option>Public</option><option>Basic</option><option>Internal</option><option>Confidential</option><option>Restricted</option></select></div>
+<div class="field"><label for="b-as">View as</label><select id="b-as" class="select"><option>Admin, all cards</option><option>Meera Rao</option><option>Daniel Okoye</option><option>Lena Fischer</option><option>Kabir Shah</option><option>Sofia Marin</option></select></div>
+<div class="field"><label for="b-q">Search</label><input id="b-q" class="input" type="search" placeholder="Word in a card"></div>
+</div>
+<section class="card rise" style="margin-top:14px;animation-delay:.08s" aria-label="Cards">
+<div class="card-h">Cards <small>6 of 6</small></div>
+<div class="tbl-wrap"><table class="tbl" style="min-width:820px"><thead><tr><th class="num">ID</th><th>Card</th><th>Team</th><th>Label</th><th>Owner</th><th class="num">Valid until</th></tr></thead><tbody>
+<tr><td class="num mono">31</td><td><a href="brain-card.html">Discount limits</a></td><td>Sales</td><td><span class="badge neutral">internal</span></td><td>Meera Rao</td><td class="num">30 Jun 2027</td></tr>
+<tr><td class="num mono">30</td><td><a href="brain-card.html">Refund policy</a></td><td>Whole company</td><td><span class="badge neutral">public</span></td><td>Lena Fischer</td><td class="num">31 Mar 2027</td></tr>
+<tr><td class="num mono">27</td><td><a href="brain-card.html">Price list 2026</a></td><td>Sales</td><td><span class="badge neutral">confidential</span></td><td>Daniel Okoye</td><td class="num"><span style="color:var(--accent-ink);font-weight:500">Stale · 30 Nov 2026</span></td></tr>
+<tr><td class="num mono">24</td><td><a href="brain-card.html">Brand colours</a></td><td>Design</td><td><span class="badge neutral">basic</span></td><td>Sofia Marin</td><td class="num">No date</td></tr>
+<tr><td class="num mono">19</td><td><a href="brain-card.html">Holiday calendar</a></td><td>Whole company</td><td><span class="badge neutral">public</span></td><td>No owner</td><td class="num"><span style="color:var(--accent-ink);font-weight:500">Stale · 1 Dec 2026</span></td></tr>
+<tr><td class="num mono">12</td><td><a href="brain-card.html">Field visit checklist</a></td><td>Sales › Field sales</td><td><span class="badge neutral">internal</span></td><td>Kabir Shah</td><td class="num">15 Aug 2027</td></tr>
+</tbody></table></div></section>
+<h2 style="margin:40px 0 12px;font-weight:500;font-size:17px">State: viewing as a person</h2>
+<div class="callout warn" role="status">Viewing as Sofia Marin (Design, level 4). This person’s AI tools can read 3 of 6 cards.</div>
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">State: no cards yet</h2>
+<section class="card"><div class="empty"><img src="../images/glass-folder.png" alt="" width="96" height="96" style="mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 70%);mask-image:radial-gradient(circle,#000 52%,transparent 70%)"><h3>No cards yet</h3><p>A card holds one fact or rule, such as a discount limit. Add people first if you want each card to have an owner.</p><a class="btn" href="brain-card.html">Write the first card</a></div></section>
+
+</div></main>
+</div>
+</body>
+</html>

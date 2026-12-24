@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · People</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="brain.html">Brain</a><a href="people.html" aria-current="page">People</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow">People</div><h1 class="title">Who reads what. <span class="soft">Team and level decide which cards a person’s AI tools get.</span></h1></div></div>
+<section class="card rise" style="margin-top:28px" aria-label="People">
+<div class="card-h">People <small>6</small></div>
+<div class="tbl-wrap"><table class="tbl" style="min-width:640px"><thead><tr><th>Name</th><th>Team</th><th>Level</th><th>Status</th><th class="num">Tokens</th></tr></thead><tbody>
+<tr style="background:var(--surface-hover)"><td><a href="people.html">Meera Rao</a></td><td>Sales</td><td>5 · Manager</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot"></span>Active</span></td><td class="num">2</td></tr>
+<tr><td><a href="people.html">Daniel Okoye</a></td><td>Sales</td><td>4 · Senior</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot" style="background:var(--accent)"></span>On notice</span></td><td class="num">1</td></tr>
+<tr><td><a href="people.html">Kabir Shah</a></td><td>Sales › Field sales</td><td>3 · Junior</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot"></span>Active</span></td><td class="num">1</td></tr>
+<tr><td><a href="people.html">Sofia Marin</a></td><td>Design</td><td>4 · Senior</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot"></span>Active</span></td><td class="num">1</td></tr>
+<tr><td><a href="people.html">Lena Fischer</a></td><td>Support</td><td>3 · Junior</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot"></span>Active</span></td><td class="num">0</td></tr>
+<tr class="stale"><td><a href="people.html">Ivo Novak</a></td><td>Support</td><td>1 · Intern</td><td><span style="display:inline-flex;gap:10px;align-items:center"><span class="dot off"></span>Exited</span></td><td class="num">0</td></tr>
+</tbody></table></div>
+<form class="card-b" style="border-top:1px solid var(--border-soft);display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap" onsubmit="return false">
+<div class="field" style="flex:1 1 200px"><label for="p-name">New person</label><input id="p-name" class="input" placeholder="Full name"></div>
+<div class="field" style="flex:1 1 160px"><label for="p-team">Team</label><select id="p-team" class="select"><option>Whole company</option><option>Design</option><option selected>Sales</option><option>Sales › Field sales</option><option>Support</option></select></div>
+<div class="field" style="flex:0 1 150px"><label for="p-level">Level</label><select id="p-level" class="select"><option>1 · Intern</option><option>2 · Fresher</option><option selected>3 · Junior</option><option>4 · Senior</option><option>5 · Manager</option></select></div>
+<button class="btn" type="submit">Add person</button></form>
+</section>
+<section class="card rise" style="margin-top:14px;animation-delay:.08s" aria-label="Meera Rao">
+<div class="card-h">Meera Rao <small><a href="brain.html">See the cards this person can read</a></small></div>
+<form class="card-b" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap" onsubmit="return false">
+<div class="field" style="flex:1 1 180px"><label for="e-team">Team</label><select id="e-team" class="select"><option>Whole company</option><option>Design</option><option selected>Sales</option><option>Sales › Field sales</option><option>Support</option></select></div>
+<div class="field" style="flex:1 1 150px"><label for="e-level">Level</label><select id="e-level" class="select"><option>1 · Intern</option><option>2 · Fresher</option><option>3 · Junior</option><option>4 · Senior</option><option selected>5 · Manager</option></select></div>
+<div class="field" style="flex:1 1 150px"><label for="e-status">Status</label><select id="e-status" class="select"><option>Active</option><option>On notice</option><option>Exited</option></select></div>
+<button class="btn" type="submit">Save</button></form>
+<div class="card-b" style="padding-top:0;font-size:13px;color:var(--muted)">On notice: nothing above internal. Exited: no cards, and all tokens stop working at once.</div>
+<div class="card-h" style="border-top:1px solid var(--border)">Personal tokens <button class="btn secondary sm" type="button">Create token</button></div>
+<div class="card-b stack">
+<div class="callout warn" role="status" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span class="mono" style="font-size:14px;color:var(--text);overflow-wrap:anywhere">orgr_pt_••••••••••••4k9d</span><span>Shown once. Give it to Meera Rao only.</span><button class="btn secondary sm" type="button">Copy</button></div>
+<div><div style="font-size:13px;color:var(--text-2);margin-bottom:6px">Connect Claude Code</div><div class="code"><span class="p">$</span> claude mcp add --transport http orgroot https://orgroot.acme.internal/mcp --header "Authorization: Bearer orgr_pt_…4k9d"</div></div>
+</div>
+<div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th>Token</th><th></th></tr></thead><tbody>
+<tr><td>Created 24 Dec 2026</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+<tr><td>Created 3 Nov 2026</td><td class="num"><button class="btn danger sm" type="button">Revoke</button></td></tr>
+</tbody></table></div></section>
+
+</div></main>
+</div>
+</body>
+</html>
