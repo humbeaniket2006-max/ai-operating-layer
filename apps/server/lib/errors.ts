@@ -3,11 +3,11 @@
  * title = "What happened", fix = "Fix shown to the user", placement = "Where it shows".
  * impact = what the user is now seeing (errors.md rule 2).
  */
-export type Placement = "full-page" | "global-banner" | "page-banner" | "panel" | "row" | "inline" | "login-alert" | "login-notice" | "tile";
+export type Placement = "full-page" | "global-banner" | "page-banner" | "panel" | "row" | "inline" | "login-alert" | "login-notice" | "tile" | "api";
 
 export interface CatalogEntry {
   readonly code: string;
-  readonly area: "Startup" | "Runtime" | "AI cost" | "Ingest" | "Auth" | "Any page";
+  readonly area: "Startup" | "Runtime" | "AI cost" | "Ingest" | "Auth" | "Brain" | "Any page";
   readonly title: string;
   readonly impact: string;
   readonly fix: string;
@@ -35,6 +35,10 @@ const entries = [
   { code: "ORG-INGEST-422", area: "Ingest", title: "Report contained an unmasked secret, rejected and not stored", impact: "The report was rejected and not stored.", fix: "Update Doctor on that machine; masking should have caught it. Report it as a bug.", where: "Row status + CLI message", placement: "row", status: 422 },
   { code: "ORG-INGEST-429", area: "Ingest", title: "Too many uploads from one machine (60 per hour)", impact: "Uploads from this machine are refused until the limit resets.", fix: "Wait for the time shown, or reduce how often the CLI runs.", where: "Row status + CLI message", placement: "row", status: 429 },
   { code: "ORG-INGEST-400", area: "Ingest", title: "Report format not recognised", impact: "The report was rejected and not stored.", fix: "Doctor and server versions differ. Update one of them.", where: "Row status + CLI message", placement: "row", status: 400 },
+  { code: "ORG-MCP-400", area: "Brain", title: "Message not recognised", impact: "The request was refused.", fix: "Send one JSON-RPC message per request.", where: "Answer to the AI tool", placement: "api", status: 400 },
+  { code: "ORG-MCP-401", area: "Brain", title: "Personal token unknown or revoked", impact: "No cards can be read with this token.", fix: "Ask your Orgroot admin for a new personal token.", where: "Answer to the AI tool", placement: "api", status: 401 },
+  { code: "ORG-MCP-413", area: "Brain", title: "Message larger than 16 KB", impact: "The request was refused.", fix: "Send a shorter search.", where: "Answer to the AI tool", placement: "api", status: 413 },
+  { code: "ORG-MCP-429", area: "Brain", title: "Too many requests with one personal token (60 per minute)", impact: "Requests with this token are refused until the limit resets.", fix: "Wait for the seconds in Retry-After, then try again.", where: "Answer to the AI tool", placement: "api", status: 429 },
   { code: "ORG-AUTH-401", area: "Auth", title: "Wrong admin password", impact: "You are not signed in.", fix: "Shows attempts left before the lock.", where: "Inline on the field", placement: "inline", status: 401 },
   { code: "ORG-AUTH-429", area: "Auth", title: "Too many sign-in attempts", impact: "Sign-in is refused from this address for 60 seconds.", fix: "Locked for 60 seconds from that address.", where: "Alert on login", placement: "login-alert", status: 429 },
   { code: "ORG-AUTH-440", area: "Auth", title: "Session expired", impact: "You were signed out.", fix: "Sign in again. Sessions last 12 hours.", where: "Login page notice", placement: "login-notice", status: 401 },

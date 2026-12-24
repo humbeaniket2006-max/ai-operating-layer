@@ -27,9 +27,9 @@ describe("machine tokens", () => {
   it("are orgr_mt_ plus 32 random bytes in fixed-length base62", () => {
     expect(newToken()).toMatch(TOKEN_RE);
     expect(newToken()).not.toBe(newToken());
-    expect(newToken(Buffer.alloc(32))).toBe(`orgr_mt_${"0".repeat(43)}`);
+    expect(newToken(undefined, Buffer.alloc(32))).toBe(`orgr_mt_${"0".repeat(43)}`);
     // The largest value still fits, and decodes back: no bits are lost.
-    const max = newToken(Buffer.alloc(32, 255)).slice(8);
+    const max = newToken(undefined, Buffer.alloc(32, 255)).slice(8);
     const digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     expect([...max].reduce((n, c) => n * 62n + BigInt(digits.indexOf(c)), 0n)).toBe(2n ** 256n - 1n);
   });
@@ -49,7 +49,7 @@ describe("machine tokens", () => {
 
 describe("hasSecret", () => {
   it("finds provider keys, machine tokens and URL passwords anywhere, including object keys", () => {
-    for (const s of [FAKE_SK, `x ${FAKE_GHP} y`, newToken(), "https://user:hunter2@host/x"]) {
+    for (const s of [FAKE_SK, `x ${FAKE_GHP} y`, newToken(), newToken("orgr_pt_"), "https://user:hunter2@host/x"]) {
       expect(hasSecret({ a: [{ b: s }] }), "value").toBe(true);
       expect(hasSecret({ [s]: 1 }), "key").toBe(true);
     }

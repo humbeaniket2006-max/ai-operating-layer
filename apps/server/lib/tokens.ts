@@ -7,19 +7,19 @@ const LENGTH = 43; // 62^43 > 2^256, so 32 random bytes always fit
 
 export const TOKEN_RE = new RegExp(`^${PREFIX}[0-9A-Za-z]{${LENGTH}}$`);
 
-/** `orgr_mt_` + 32 random bytes in base62, padded to a fixed length. */
-export function newToken(bytes: Buffer = randomBytes(32)): string {
+/** `orgr_mt_`, or another prefix, + 32 random bytes in base62, padded to a fixed length. */
+export function newToken(prefix = PREFIX, bytes: Buffer = randomBytes(32)): string {
   let n = BigInt(`0x${bytes.toString("hex")}`);
   let s = "";
   for (let i = 0; i < LENGTH; i++) {
     s = BASE62[Number(n % 62n)] + s;
     n /= 62n;
   }
-  return PREFIX + s;
+  return prefix + s;
 }
 
 /** The only form a token is stored in. Keyed with ORGROOT_SECRET, so a database copy alone is useless. */
-export const hashToken = (token: string, secret: string): string => createHmac("sha256", secret).update(`machine-token:${token}`).digest("hex");
+export const hashToken = (token: string, secret: string, kind: "machine" | "personal" = "machine"): string => createHmac("sha256", secret).update(`${kind}-token:${token}`).digest("hex");
 
 /** Letters, digits, dot, dash, underscore and inner spaces; 1 to 64 characters. */
 export const MACHINE_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}._ -]{0,62}[\p{L}\p{N}._-])?$/u;

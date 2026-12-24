@@ -3,7 +3,9 @@ import { cpSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { hostname, userInfo } from "node:os";
 import { fileURLToPath } from "node:url";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createPersonalToken } from "../lib/people";
 import { CLI, fixtureMachine } from "./doctor";
 import { testDb, url as dbUrl } from "./pg";
 
@@ -297,6 +299,22 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
     }
     expect((await go("/machines/999999", { headers: { cookie } })).status).toBe(404);
     expect((await go("/findings")).status).toBe(307);
+  });
+
+  it("serves Brain cards over /mcp without a session, and logs neither the search nor the token", async () => {
+    const [p] = await database.db<{ id: string }[]>`insert into people (name, path, level) values ('Test', '', 1) returning id`;
+    await database.db`insert into cards (path, label, title, body) values ('', 'public', 'Wifi', 'The guest network is called VALUE-lobby.')`;
+    const { token } = (await createPersonalToken(p!.id, SECRET, database.db))!;
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+    try {
+      expect(JSON.stringify(await client.callTool({ name: "search_cards", arguments: { query: "guest wifi qwertysearch" } }))).toContain("VALUE-lobby");
+    } finally {
+      await client.close();
+    }
+    expect((await go("/mcp", { method: "POST", body: "{}" })).status).toBe(401);
+    expect((await go("/mcp")).status).toBe(405);
+    expect(log).not.toMatch(/qwertysearch|orgr_pt_/);
   });
 
   it("never logs the password or the secret", () => {

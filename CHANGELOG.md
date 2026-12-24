@@ -9,7 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Groundwork for Brain, with no page or API yet: people and cards on the org tree, and an access rule in
+- Brain MCP server at `POST /mcp`, with two read-only tools, `search_cards` and `get_card`. Each person has
+  their own token and gets only the cards they may read. There is no page yet to create cards or tokens.
+- Groundwork for Brain: people and cards on the org tree, and an access rule in
   Postgres that decides which cards a person may read. It needs a database role, `orgroot_reader`. If the
   user in `DATABASE_URL` can't create roles, the server shows `ORG-CFG-006` after the upgrade, with the SQL
   to run. See `docs/self-hosting.md`.

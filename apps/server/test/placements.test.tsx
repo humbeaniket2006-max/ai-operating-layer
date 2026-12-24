@@ -32,6 +32,7 @@ const { StatusDot } = await import("../components/StatusDot");
 const { StatTile } = await import("../components/StatTile");
 const { PanelError } = await import("../components/EmptyState");
 const { Toast } = await import("../components/Toast");
+const { errorResponse } = await import("../lib/ingest");
 const { loginLimiter, LOCK_MS, MAX_FAILURES, signSession } = await import("../lib/session");
 
 const login = async (q: Record<string, string>) => html(await LoginPage({ searchParams: Promise.resolve(q) }));
@@ -63,6 +64,7 @@ const RENDER: Record<Placement, (code: keyof typeof CATALOG) => Promise<string> 
   inline: () => login({ error: "1", left: "3" }),
   "login-alert": () => lockedLogin({ locked: "1" }),
   "login-notice": () => login({ expired: "1" }),
+  api: (code) => errorResponse(code).text(),
   panel: () => html(<PanelError requestId="req_7f3a91" />),
 };
 

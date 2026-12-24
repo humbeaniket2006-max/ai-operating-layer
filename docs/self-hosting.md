@@ -112,12 +112,13 @@ sign-in for everyone for 60 seconds.
 If the certificate comes from your own authority, set `NODE_EXTRA_CA_CERTS` to its root certificate on each
 machine that runs Doctor. Otherwise the upload is refused.
 
-Run one server process. The sign-in limit is kept in memory, so several processes wouldn't share it.
+Run one server process. The sign-in limit and the limit on Brain requests are kept in memory, so several
+processes wouldn't share them.
 
 ## Backups
 
 Everything is in Postgres. Back up the database, and keep `.env` somewhere safe and separate: without the
-same `ORGROOT_SECRET`, the machine tokens in a restored database no longer work.
+same `ORGROOT_SECRET`, the tokens in a restored database no longer work.
 
 With `DATABASE_URL` set in your shell, and `pg_dump` at least as new as the server:
 
@@ -173,5 +174,5 @@ docker compose up -d
 |---|---|---|
 | A machine token | Revoke it on the Machines page, then create a token with the same machine name | The old token stops at once. The machine keeps its history. |
 | `ORGROOT_ADMIN_PASSWORD` | Change it in `.env`, restart | People already signed in stay signed in for up to 12 hours. Change `ORGROOT_SECRET` too to end their sessions. |
-| `ORGROOT_SECRET` | Change it in `.env`, restart | Everyone is signed out and **every machine token stops working**. Revoke each machine and create a new token for it. |
+| `ORGROOT_SECRET` | Change it in `.env`, restart | Everyone is signed out and **every machine token and personal token stops working**. Revoke each one and create a new one. |
 | Provider keys | Replace them in `.env`, restart | If the old key had been rejected, the new one is tried right after the restart. |

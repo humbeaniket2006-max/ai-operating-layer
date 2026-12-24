@@ -12,7 +12,7 @@ const rows = section
 
 describe("lib/errors catalog", () => {
   it("has exactly the codes in design/errors.md", () => {
-    expect(rows.length).toBe(21);
+    expect(rows.length).toBe(25);
     expect(Object.keys(CATALOG).sort()).toEqual(rows.map((r) => r[1]!.replaceAll("`", "")).sort());
   });
 

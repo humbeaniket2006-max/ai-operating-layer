@@ -26,6 +26,10 @@ A panel error also shows a request ID, such as `req_7f3a91`. Search the server l
 | Ingest | `ORG-INGEST-422` | Report contained an unmasked secret, rejected and not stored | Row status + CLI message | Update Doctor on that machine; masking should have caught it. Report it as a bug. |
 | Ingest | `ORG-INGEST-429` | Too many uploads from one machine (60 per hour) | Row status + CLI message | Wait for the time shown, or reduce how often the CLI runs. |
 | Ingest | `ORG-INGEST-400` | Report format not recognised | Row status + CLI message | Doctor and server versions differ. Update one of them. |
+| Brain | `ORG-MCP-400` | Message not recognised | Answer to the AI tool | Send one JSON-RPC message per request. |
+| Brain | `ORG-MCP-401` | Personal token unknown or revoked | Answer to the AI tool | Ask your Orgroot admin for a new personal token. |
+| Brain | `ORG-MCP-413` | Message larger than 16 KB | Answer to the AI tool | Send a shorter search. |
+| Brain | `ORG-MCP-429` | Too many requests with one personal token (60 per minute) | Answer to the AI tool | Wait for the seconds in Retry-After, then try again. |
 | Auth | `ORG-AUTH-401` | Wrong admin password | Inline on the field | Shows attempts left before the lock. |
 | Auth | `ORG-AUTH-429` | Too many sign-in attempts | Alert on login | Locked for 60 seconds from that address. |
 | Auth | `ORG-AUTH-440` | Session expired | Login page notice | Sign in again. Sessions last 12 hours. |
@@ -43,6 +47,8 @@ Notes:
 |---|---|---|
 | Upload size | 256 KB per report | `ORG-INGEST-413` |
 | Uploads per machine | 60 per hour | `ORG-INGEST-429` |
+| Brain message size | 16 KB per request, 500 characters per search | `ORG-MCP-413` |
+| Brain requests | 60 per minute per personal token | `ORG-MCP-429` |
 | Sign-in attempts | 5 per minute per IP, then 60 s lock | `ORG-AUTH-429` |
 | Session length | 12 hours | `ORG-AUTH-440` |
 | Provider rate limits | Set by Anthropic and OpenAI; Orgroot obeys Retry-After | `ORG-COST-429` |

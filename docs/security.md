@@ -11,6 +11,8 @@ This page covers Orgroot Server and the upload path. Doctor itself is covered by
 | Provider admin keys | `.env` on the server. Sent only to that provider's API. | Whether a key is set |
 | Admin password, `ORGROOT_SECRET` | `.env` on the server | Never |
 | Machine tokens | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET` | Once, when created |
+| Personal tokens for Brain | An HMAC-SHA256 hash, keyed with `ORGROOT_SECRET` | Once, when created |
+| Brain cards and people | Postgres. No searches, last-used times or usage counts are stored. | Cards: to the people allowed to read them, over `/mcp` |
 | Reports | Postgres: scores, findings, client and server names, config paths with the home folder as `~` | On the dashboard |
 | AI cost | Postgres: a daily total per workspace or project | By team. No user, API key or prompt data is stored. |
 
@@ -23,6 +25,7 @@ that use plain http, and project paths outside a home folder. The audit lists th
 |---|---|
 | `/login`, `/api/session`, `/api/health` | Open |
 | `POST /api/v1/scans` | A machine token |
+| `POST /mcp` | A personal token |
 | All other pages and API routes | A signed-in session |
 
 ## Threats
@@ -32,8 +35,9 @@ to itself, at most 60 uploads per hour of 256 KB each. A report with a key the s
 unknown fields, is refused, and its content is neither stored nor logged. A stolen token can still send false
 results for its own machine.
 
-**Token theft.** A token can't read anything. Revoking it takes effect at once. The database holds only keyed
-hashes, so a copy of the database without `ORGROOT_SECRET` doesn't reveal or allow tokens. Doctor takes the
+**Token theft.** A machine token can't read anything. A personal token reads the cards its person may read,
+and nothing else. Revoking it takes effect at once. The database holds only keyed
+hashes, so a copy of the database without `ORGROOT_SECRET` doesn't reveal or allow tokens. Doctor takes its
 token only from an environment variable, because other users of a computer can see command-line arguments,
 and sends it only to the address you pass, without following redirects.
 
@@ -54,7 +58,12 @@ report or `.env`.
 
 **Reading cards.** The server's own database user sees every card, so cards are read for a person as
 `orgroot_reader`, in a read-only transaction. That role can read only `cards`, and Postgres decides which ones.
-Nothing serves cards yet.
+The MCP server at `/mcp` has two tools, both read-only. Access is checked again on every request, so a revoked
+token or an exited person loses access at once. A hidden card and a missing card get the same answer.
+
+**Instructions inside cards.** The AI tool reads card text, so a card could try to give it instructions. The
+server sends cards as JSON and tells the AI tool to treat them as information, but it can't enforce that.
+Orgroot controls which cards an AI tool receives, not what the tool then does or writes.
 
 **Leaks through errors.** Pages, API answers and logs hold error codes and names of variables, never values,
 SQL or a provider's response text.
