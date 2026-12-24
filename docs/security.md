@@ -49,8 +49,12 @@ sign-in for everyone for 60 seconds. `X-Forwarded-For` counts only with
 `api.openai.com`. The hosts are fixed in the code, redirects are refused, and no address comes from a user, a
 report or `.env`.
 
-**Database access by others.** Row level security is on for every table without any policy, so roles other
-than the owner see no rows, even if they were granted access.
+**Database access by others.** Row level security is on for every table. The only policy is on `cards`, for
+`orgroot_reader`. Other roles than the owner see no rows, even if they were granted access.
+
+**Reading cards.** The server's own database user sees every card, so cards are read for a person as
+`orgroot_reader`, in a read-only transaction. That role can read only `cards`, and Postgres decides which ones.
+Nothing serves cards yet.
 
 **Leaks through errors.** Pages, API answers and logs hold error codes and names of variables, never values,
 SQL or a provider's response text.

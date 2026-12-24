@@ -35,20 +35,20 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
   it("ping answers", async () => expect(await ping(db)).toBe(true));
 
   it("applies migrations once, enables ltree, and is a no-op the second time", async () => {
-    expect(await migrate(db, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql"]);
+    expect(await migrate(db, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql"]);
     expect(await migrate(db, MIGRATIONS_DIR)).toEqual([]);
     const [ext] = await db`select 1 from pg_extension where extname = 'ltree'`;
     expect(ext).toBeTruthy();
   });
 
   it("the migration file itself starts with the extension and runs twice without error", async () => {
-    const [file, ...next] = ["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql"].map((f) => readFileSync(join(MIGRATIONS_DIR, f), "utf8")) as [string, ...string[]];
+    const [file, ...next] = ["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql"].map((f) => readFileSync(join(MIGRATIONS_DIR, f), "utf8")) as [string, ...string[]];
     expect(file.startsWith("create extension if not exists ltree;")).toBe(true);
     await db.unsafe(file); // migrate() already ran it once above
     await db.unsafe(file);
     for (const f of next) await db.unsafe(f);
     const tables = await db<{ t: string; rls: boolean }[]>`select relname as t, relrowsecurity as rls from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1`;
-    expect(tables.map((r) => r.t)).toEqual(["cost_buckets", "cost_sources", "cost_sync", "findings", "machines", "orgroot_migrations", "scans", "teams"]);
+    expect(tables.map((r) => r.t)).toEqual(["cards", "cost_buckets", "cost_sources", "cost_sync", "findings", "machines", "orgroot_migrations", "people", "scans", "teams"]);
     expect(tables.every((r) => r.rls)).toBe(true);
   });
 
@@ -75,14 +75,15 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
     };
     await admin.unsafe(`create role orgroot_own_${id} login nosuperuser nocreatedb nocreaterole nobypassrls password '${pw}'`);
     await admin.unsafe(`create role orgroot_api_${id} login nosuperuser password '${pw}'`);
+    await admin.unsafe(`grant orgroot_reader to orgroot_own_${id}`); // the one thing an administrator must do; the role exists since the first test
     await admin.unsafe(`create database orgroot_t_${id}_own owner orgroot_own_${id}`);
     const owner = as(`orgroot_own_${id}`);
     const api = as(`orgroot_api_${id}`);
     try {
-      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql"]);
+      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql"]);
       expect(await migrate(owner, MIGRATIONS_DIR)).toEqual([]);
       await owner`insert into teams (path, name) values ('growth', 'Growth')`;
-      expect(await owner`select name from teams`).toHaveLength(1);
+      expect(await owner`select name from teams where path <> ''`).toHaveLength(1);
       // Even with every privilege granted, as hosted HTTP APIs do for their public roles.
       await owner.unsafe(`grant all on all tables in schema public to orgroot_api_${id}`);
       expect(await api`select name from teams`).toHaveLength(0);

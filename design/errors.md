@@ -33,6 +33,7 @@ Configuration and keys live only in `.env`. The UI never asks for a key, never e
 | Startup | `ORG-CFG-003` | Database unreachable | Full page | Check DATABASE_URL host, port and credentials, and that Postgres is running. |
 | Startup | `ORG-CFG-004` | ltree extension missing | Full page | Run CREATE EXTENSION ltree; as a database owner. |
 | Startup | `ORG-CFG-005` | Migration failed | Full page | Names the migration file. Restore from backup or fix and restart. |
+| Startup | `ORG-CFG-006` | Database role orgroot_reader missing or not granted | Full page | Run CREATE ROLE orgroot_reader NOLOGIN; and GRANT orgroot_reader TO the user in DATABASE_URL; as a database administrator. |
 | Runtime | `ORG-DB-503` | Database connection lost | Global banner | Nothing new is saved. Retries every 10 seconds and clears itself. |
 | AI cost | `ORG-COST-401` | Provider key rejected | Banner on AI cost + overview tile | Replace ANTHROPIC_ADMIN_KEY or OPENAI_ADMIN_KEY in .env and restart. |
 | AI cost | `ORG-COST-403` | Key is not an admin key, or the organization cannot use the cost API | Banner on AI cost | Create an admin key in the provider console. Anthropic admin keys start sk-ant-admin01-. |
