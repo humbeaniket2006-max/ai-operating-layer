@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Card 31</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="brain.html" aria-current="page">Brain</a><a href="people.html">People</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow"><a href="brain.html" style="color:inherit">Brain</a> / Card 31</div><h1 class="title">Discount limits</h1></div></div>
+<form onsubmit="return false">
+<div class="row2" style="margin-top:28px;align-items:flex-start">
+<section class="card" style="flex:2 1 480px;min-width:0" aria-label="Text">
+<div class="card-h">Text <small>one fact or rule per card</small></div>
+<div class="card-b stack">
+<div class="field"><label for="c-title">Title</label><input id="c-title" class="input" value="Discount limits" maxlength="120" aria-describedby="c-title-help"><span id="c-title-help" class="help">Up to 120 characters.</span></div>
+<div class="field"><label for="c-body">Body</label><textarea id="c-body" class="input area" rows="10" maxlength="2000" aria-describedby="c-body-help">Sellers may give a discount of up to 12 percent without asking. From 13 to 20 percent, the sales manager approves it in writing. Above 20 percent, the answer is no.</textarea><span id="c-body-help" class="help">164 of 2,000 characters. Don’t put keys or passwords in a card.</span></div>
+</div></section>
+<section class="card" style="flex:1 1 300px;min-width:0" aria-label="Who can read it">
+<div class="card-h">Who can read it</div>
+<div class="card-b stack">
+<div class="field"><label for="c-team">Team</label><select id="c-team" class="select"><option>Whole company</option><option>Design</option><option selected>Sales</option><option>Sales › Field sales</option><option>Support</option></select><span id="c-team-help" class="help">This team, the teams under it, and level 5 above it.</span></div>
+<div class="field"><label for="c-label">Label</label><select id="c-label" class="select"><option>Public · every level</option><option>Basic · level 2 and up</option><option selected>Internal · level 3 and up</option><option>Confidential · level 4 and up</option><option>Restricted · level 5, this team or above</option></select></div>
+<div class="field"><span id="c-share" style="font-size:var(--fs-small);color:var(--text-2)">Also share with</span><div role="group" aria-labelledby="c-share" style="display:flex;flex-wrap:wrap;gap:6px"><button class="chip" aria-pressed="false" type="button">Design</button><button class="chip" aria-pressed="true" type="button">Support</button></div><span class="help">The label still applies.</span></div>
+</div>
+<div class="card-b stack" style="border-top:1px solid var(--border-soft)">
+<div class="field"><label for="c-owner">Owner</label><select id="c-owner" class="select"><option>No owner</option><option selected>Meera Rao</option><option>Daniel Okoye</option><option>Lena Fischer</option><option>Kabir Shah</option><option>Sofia Marin</option></select><span id="c-owner-help" class="help">Keeps the card correct.</span></div>
+<div class="field"><label for="c-until">Valid until</label><input id="c-until" class="input" type="date" value="2027-06-30" aria-describedby="c-until-help"><span id="c-until-help" class="help">After this date AI tools show a warning. Leave empty for no date.</span></div>
+</div></section></div>
+<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between"><button class="btn danger" type="button">Delete card</button><span style="display:flex;gap:10px"><a class="btn secondary" href="brain.html">Cancel</a><button class="btn" type="submit">Save card</button></span></div>
+</form>
+<h2 style="margin:40px 0 12px;font-weight:500;font-size:17px">State: save refused</h2>
+<section class="card"><div class="card-b"><div class="field error"><label for="c-bad">Body</label><textarea id="c-bad" class="input area" rows="3" aria-invalid="true" aria-describedby="c-bad-help">The staging login is …</textarea><span id="c-bad-help" class="help">This text seems to hold a key or password. Remove it, then save again. Nothing was saved.</span></div></div></section>
+<h2 style="margin:28px 0 12px;font-weight:500;font-size:17px">State: confirm delete</h2>
+<div class="scrim"><div class="modal" role="dialog" aria-labelledby="d-t"><h3 id="d-t" style="margin:0;font-weight:500;font-size:17px">Delete “Discount limits”?</h3><p style="margin:10px 0 20px;color:var(--text-2)">AI tools stop finding it at once. This can’t be undone.</p><div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn secondary" type="button">Cancel</button><button class="btn danger" type="button">Delete card</button></div></div></div>
+
+</div></main>
+</div>
+</body>
+</html>

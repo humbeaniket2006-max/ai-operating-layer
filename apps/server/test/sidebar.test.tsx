@@ -18,10 +18,10 @@ describe("Sidebar", () => {
     expect(html).toContain(">Sign out</button>");
   });
 
-  it("lists Overview, Machines, Findings, AI cost, Settings and marks only the current page", () => {
+  it("lists every page and marks only the current page", () => {
     const html = render();
     const links = [...html.matchAll(/<a (?:aria-current="page" )?href="(\/[^"]*)"[^>]*>([^<]+)/g)].map((m) => `${m[1]} ${m[2]}`);
-    expect(links).toEqual(["/ Overview", "/machines Machines", "/findings Findings", "/cost AI cost", "/settings Settings"]);
+    expect(links).toEqual(["/ Overview", "/machines Machines", "/findings Findings", "/cost AI cost", "/brain Brain", "/people People", "/settings Settings"]);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-current="page" href="\/machines"/);
     path = "/machines/42";

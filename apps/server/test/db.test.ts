@@ -35,14 +35,14 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
   it("ping answers", async () => expect(await ping(db)).toBe(true));
 
   it("applies migrations once, enables ltree, and is a no-op the second time", async () => {
-    expect(await migrate(db, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql"]);
+    expect(await migrate(db, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql", "0006_brain_limits.sql"]);
     expect(await migrate(db, MIGRATIONS_DIR)).toEqual([]);
     const [ext] = await db`select 1 from pg_extension where extname = 'ltree'`;
     expect(ext).toBeTruthy();
   });
 
   it("the migration file itself starts with the extension and runs twice without error", async () => {
-    const [file, ...next] = ["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql"].map((f) => readFileSync(join(MIGRATIONS_DIR, f), "utf8")) as [string, ...string[]];
+    const [file, ...next] = ["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql", "0006_brain_limits.sql"].map((f) => readFileSync(join(MIGRATIONS_DIR, f), "utf8")) as [string, ...string[]];
     expect(file.startsWith("create extension if not exists ltree;")).toBe(true);
     await db.unsafe(file); // migrate() already ran it once above
     await db.unsafe(file);
@@ -80,7 +80,7 @@ describe.skipIf(!url)("db (needs ORGROOT_TEST_DATABASE_URL)", () => {
     const owner = as(`orgroot_own_${id}`);
     const api = as(`orgroot_api_${id}`);
     try {
-      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql"]);
+      expect(await migrate(owner, MIGRATIONS_DIR)).toEqual(["0001_init.sql", "0002_cost_sync.sql", "0003_cost_currency.sql", "0004_brain.sql", "0005_brain_tokens.sql", "0006_brain_limits.sql"]);
       expect(await migrate(owner, MIGRATIONS_DIR)).toEqual([]);
       await owner`insert into teams (path, name) values ('growth', 'Growth')`;
       expect(await owner`select name from teams where path <> ''`).toHaveLength(1);

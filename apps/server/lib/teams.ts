@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Provider } from "./cost/sync";
+import type { TeamNode } from "./brain-shared";
 import { sql, type Sql } from "./db";
+import { listTeams } from "./tokens";
 
 /** Letters, digits, spaces and common punctuation; 1 to 64 characters. */
 export const TEAM_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} &.,'()+_-]{0,63}$/u;
@@ -25,6 +27,9 @@ export const teamsWithMachines = (db: Sql = sql()) => db<TeamRow[]>`
   from teams t left join machines m on m.team_id = t.id and m.revoked_at is null
   where t.path <> ''
   group by t.id order by t.name, t.id`;
+
+/** The places a card or a person can be: the whole company, then every team. */
+export const teamNodes = async (db: Sql = sql()): Promise<TeamNode[]> => [{ path: "", name: "Whole company" }, ...(await listTeams(db)).map(({ path, name }) => ({ path, name }))];
 
 /** Create a team, under the team at path `parent` or at the top; null when its path is taken or the parent is gone. */
 export async function createTeam(name: string, db: Sql = sql(), parent = ""): Promise<{ id: string; path: string } | null> {

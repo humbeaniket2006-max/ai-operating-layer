@@ -20,8 +20,8 @@ const Step = ({ n, children }: { n: string; children: ReactNode }) => (
   </div>
 );
 
-/** The new token, in full, until the page is left. Browsers allow clipboard access only over https or localhost, so elsewhere Copy selects it. */
-function NewToken({ token }: { token: string }) {
+/** A new token, in full, until the page is left. Browsers allow clipboard access only over https or localhost, so elsewhere Copy selects it. */
+export function NewToken({ token, children }: { token: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [label, setLabel] = useState("Copy");
   const copy = async () => {
@@ -38,7 +38,7 @@ function NewToken({ token }: { token: string }) {
       <span ref={ref} className="mono" style={{ fontSize: 14, color: "var(--text)", overflowWrap: "anywhere" }}>
         {token}
       </span>
-      <span>Shown once. Stored only as a hash on this server.</span>
+      <span>{children}</span>
       <Button variant="secondary" small onClick={() => void copy()}>
         {label}
       </Button>
@@ -100,7 +100,9 @@ export function Connect({ publicUrl, teams }: { publicUrl: string; teams: readon
         </form>
         {token && (
           <div className="card-b" style={{ paddingTop: 0 }}>
-            <NewToken key={token} token={token} />
+            <NewToken key={token} token={token}>
+              Shown once. Stored only as a hash on this server.
+            </NewToken>
           </div>
         )}
       </section>

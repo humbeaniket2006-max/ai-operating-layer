@@ -7,7 +7,7 @@ Build them as React components in `apps/server/components/` with the same names 
 |---|---|---|
 | Button | primary, secondary, danger, small; hover (arrow slides 4px), focus ring, disabled, loading (spinner, `aria-busy`) | 44px min height; square corners |
 | Badge | crit, high, med, low (severity); ok, off (status); neutral | Geist Mono 11px uppercase |
-| Field | text, password, search, select; help text; error (red border + message, `aria-invalid`) | Every input has a visible `<label>` |
+| Field | text, password, search, date, select, textarea; help text; error (red border + message, `aria-invalid`) | Every input has a visible `<label>` |
 | SegmentedControl | period 7/30/90 days | `role="group"`, buttons with `aria-pressed` |
 | FilterChip | on, off, with count | `aria-pressed` |
 | StatTile | light, dark; note line in muted, accent-ink or stale | One dark tile per page at most |

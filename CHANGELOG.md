@@ -9,8 +9,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Brain and People pages: write cards, set who can read them, add people, create and revoke their tokens, and
+  see the cards one person can read. A card that seems to hold a key is refused. Teams can sit under other
+  teams. See `docs/brain.md`.
 - Brain MCP server at `POST /mcp`, with two read-only tools, `search_cards` and `get_card`. Each person has
-  their own token and gets only the cards they may read. There is no page yet to create cards or tokens.
+  their own token and gets only the cards they may read.
 - Groundwork for Brain: people and cards on the org tree, and an access rule in
   Postgres that decides which cards a person may read. It needs a database role, `orgroot_reader`. If the
   user in `DATABASE_URL` can't create roles, the server shows `ORG-CFG-006` after the upgrade, with the SQL
