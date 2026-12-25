@@ -177,8 +177,8 @@ claude mcp add --transport http orgroot https://orgroot.your-company.internal/mc
   --header "Authorization: Bearer orgr_pt_..."
 ```
 
-Orgroot decides which cards an AI tool receives, not what the tool then writes. The Claude apps can sign in with
-OAuth, which was not yet tested with a real one. Setup, access rules and other tools: [docs/brain.md](docs/brain.md).
+Orgroot decides which cards an AI tool receives, not what the tool then writes. The Claude apps sign in with
+OAuth. Setup, access rules and other tools: [docs/brain.md](docs/brain.md).
 
 ## How it works
 
