@@ -9,7 +9,7 @@
 
 <p align="center">
   Checks MCP configs for exposed keys and risky launch commands, and grades each setup out of 100.<br>
-  A read-only CLI, and a dashboard you host yourself.
+  A read-only CLI, a dashboard you host yourself, and company cards for AI tools.
 </p>
 
 <p align="center">
@@ -24,6 +24,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#self-host-the-dashboard">Self-host</a> ·
   <a href="#what-doctor-checks">Checks</a> ·
+  <a href="#company-brain">Brain</a> ·
   <a href="docs/">Docs</a> ·
   <a href="docs/security.md">Security</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -41,12 +42,13 @@ Orgroot reads the MCP configs behind Claude Code, Claude Desktop, Cursor, Codex,
 
 *Demo data*
 
-## Two ways to use it
+## Ways to use it
 
 | | Best for | Start |
 |---|---|---|
 | **Doctor CLI** | One developer checking their own machine, or a CI gate | [Quick start](#quick-start) |
 | **Orgroot Server** | A team that wants all machines and AI cost by team in one place, on its own infrastructure | [Self-host](#self-host-the-dashboard) |
+| **Company Brain** (preview, part of the server) | A team whose AI tools should answer from company knowledge, each person within their own access | [Company Brain](#company-brain) |
 
 ## Quick start
 
@@ -159,13 +161,33 @@ All screenshots come from a running server filled with demo data for a made-up o
 
 *Demo data*
 
+## Company Brain
+
+In preview. Write company knowledge as short cards on the org tree. Each person's AI tools can search them over MCP,
+and get only the cards that person may read. Team, level and status decide, and Postgres enforces it.
+
+![Brain page, viewed as one person: the four of seven cards her AI tools can read](docs/media/brain.png)
+
+*Demo data*
+
+After adding teams, people and cards in the dashboard, connect Claude Code with a personal token:
+
+```bash
+claude mcp add --transport http orgroot https://orgroot.your-company.internal/mcp \
+  --header "Authorization: Bearer orgr_pt_..."
+```
+
+Orgroot decides which cards an AI tool receives, not what the tool then writes. The Claude apps can sign in with
+OAuth, which was not yet tested with a real one. Setup, access rules and other tools: [docs/brain.md](docs/brain.md).
+
 ## How it works
 
 ```mermaid
 flowchart LR
-  A["Doctor CLI<br/>on each machine"] -- "masked JSON report<br/>(--upload)" --> B["Orgroot Server<br/>ingest API"]
+  A["Doctor CLI<br/>on each machine"] -- "masked JSON report<br/>(--upload)" --> B["Orgroot Server"]
   B --> C[("Postgres<br/>your database")]
-  C --> D["Dashboard<br/>machines · findings · cost"]
+  C --> D["Dashboard<br/>machines · findings · cost · cards"]
+  F["AI tools<br/>Claude, Cursor, Codex"] -- "search cards<br/>(MCP, per person)" --> B
   E["Anthropic / OpenAI<br/>admin APIs"] -- "team-level cost<br/>(server-side keys)" --> B
 ```
 
@@ -195,13 +217,14 @@ flowchart LR
 | Path | What it is | License |
 |---|---|---|
 | [`packages/doctor`](packages/doctor) | The CLI | Apache 2.0 |
-| [`apps/server`](apps/server) | Dashboard and ingest API | AGPL 3.0 |
+| [`apps/server`](apps/server) | Dashboard, ingest API and Brain | AGPL 3.0 |
 | [`rules`](rules) | Check metadata as JSON | Apache 2.0 |
 | [`design`](design) | Design kit: tokens, components, screens | Apache 2.0 |
 | [`docs`](docs) | Self-hosting, configuration, errors, security, architecture | Apache 2.0 |
 
 ## Documentation
 
+- [Brain](docs/brain.md): cards, access rules, connecting AI tools
 - [Self-hosting](docs/self-hosting.md): Docker Compose, running from source, TLS, backups, upgrades
 - [Configuration](docs/configuration.md): every environment variable
 - [Errors and limits](docs/errors.md): every error code the UI can show

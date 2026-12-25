@@ -167,6 +167,9 @@ Restore into an empty database, with Orgroot stopped:
 pg_restore --no-owner --dbname="$DATABASE_URL" orgroot.dump
 ```
 
+A restore also brings back personal and machine tokens that were revoked since the backup, and people who have
+exited since then. Check the People and Machines pages before you give others access again.
+
 With Compose, back up and restore. The restore replaces what is in the database:
 
 ```bash

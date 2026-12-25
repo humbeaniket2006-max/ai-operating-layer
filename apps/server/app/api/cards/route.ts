@@ -7,7 +7,9 @@ import { hasSecret } from "../../../lib/redact";
 
 export const dynamic = "force-dynamic";
 
-const text = (max: number) => z.string().transform((s) => s.replaceAll("\0", "").trim()).pipe(z.string().min(1).max(max)); // Postgres can't hold NUL
+/** Left out: NUL, which Postgres can't hold, and Unicode tag characters, which spell out text that an AI tool reads and nobody sees. */
+const UNSEEN = /[\0\u{E0000}-\u{E007F}]/gu;
+const text = (max: number) => z.string().transform((s) => s.replace(UNSEEN, "").trim()).pipe(z.string().min(1).max(max));
 const cardBody = z.strictObject({
   title: text(MAX_TITLE),
   body: text(MAX_BODY),

@@ -6,11 +6,14 @@ flowchart LR
   subgraph S["Orgroot Server (one Node process)"]
     B
     D["Dashboard pages"]
+    M["POST /mcp"]
     J["Timer, every 5 minutes"]
   end
   B --> C[("Postgres")]
+  T["AI tools: Claude, Cursor, Codex"] -- "personal token or OAuth" --> M
+  M -- "cards, as one person" --> C
   C --> D
-  J -- "delete old scans, store cost" --> C
+  J -- "delete old scans and expired sign-ins, store cost" --> C
   J -- "server-side admin keys" --> E["Anthropic and OpenAI<br/>admin APIs"]
 ```
 
@@ -45,6 +48,17 @@ whose data is older than `ORGROOT_COST_SYNC_HOURS`. A lease in the database lets
 run. Each sync reads the last 90 full days again and replaces the stored daily totals per workspace or
 project. Nothing finer is stored. If a provider fails, the old data stays and the next attempt follows the
 provider's `Retry-After`, or waits longer after each failure, up to 6 hours.
+
+## How a card is read
+
+1. An AI tool calls `/mcp` with a personal token, or with the access token of a connected Claude app. The server
+   finds the person by the token's hash.
+2. The search runs in a read-only transaction as `orgroot_reader`, a role that can read only `cards`.
+3. Postgres applies the access rule, `card_visible()` in `0004_brain.sql`, to every card. The application code
+   doesn't filter.
+4. The tool gets up to 10 cards as JSON, with a warning on those past their date, or "not in the company brain".
+
+"View as" on the Brain page uses the same path.
 
 ## Startup
 

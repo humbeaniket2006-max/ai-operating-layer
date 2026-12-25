@@ -12,6 +12,10 @@ that person may read. An admin manages cards and people in the dashboard; AI too
 
 To check the result, choose a person under "View as" on the Brain page. It lists the cards their AI tools get.
 
+![People page: name, team, level, status and number of tokens](media/people.png)
+
+*Demo data*
+
 ## Who can read a card
 
 All of these must hold:
