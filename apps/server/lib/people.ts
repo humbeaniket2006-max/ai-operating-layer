@@ -13,8 +13,8 @@ export async function createPersonalToken(personId: string, secret: string, db: 
   const token = newToken(PREFIX);
   const [row] = await db<{ id: string }[]>`
     insert into personal_tokens (person_id, token_hash)
-    select id, ${hashToken(token, secret, "personal")} from people where id = ${personId} and status <> 'exited'
-    returning id`;
+    select id, ${hashToken(token, secret, "personal")} from people where id = ${personId} and status <> 'exited' for share
+    returning id`; // for share: waits for a change of this person, so an exit in progress leaves no working token
   return row ? { id: row.id, token } : null;
 }
 

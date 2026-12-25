@@ -1,7 +1,8 @@
 # Orgroot Server
 
-Self-hosted dashboard and upload API for Doctor reports, and AI cost by team. Next.js and Postgres.
+Self-hosted dashboard and upload API for Doctor reports, AI cost by team, and Company Brain. Next.js and Postgres.
 
+- [Brain](../../docs/brain.md)
 - [Self-hosting](../../docs/self-hosting.md)
 - [Configuration](../../docs/configuration.md)
 - [Errors and limits](../../docs/errors.md)

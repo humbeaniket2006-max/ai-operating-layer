@@ -76,6 +76,19 @@ describe.skipIf(!url)("POST /mcp with the real MCP client (needs ORGROOT_TEST_DA
   });
   afterAll(() => t?.drop());
 
+  it("a token created while the person is being marked as exited is refused, also after a return", async () => {
+    const [{ id }] = (await db<{ id: string }[]>`insert into people (name, path, level) values ('racer', 'sales', 3) returning id`) as unknown as [{ id: string }];
+    let made: ReturnType<typeof createPersonalToken> | undefined;
+    await db.begin(async (tx) => {
+      await tx`update people set status = 'exited' where id = ${id}`; // as updatePerson does, not committed yet
+      made = createPersonalToken(id, ENV.ORGROOT_SECRET);
+      await new Promise((r) => setTimeout(r, 200));
+      await tx`update personal_tokens set revoked_at = now() where person_id = ${id} and revoked_at is null`;
+    });
+    expect(await made).toBeNull();
+    expect(await db`select 1 from personal_tokens where person_id = ${id}`).toHaveLength(0);
+  });
+
   it("offers two read-only tools and tells the AI how to use the answers", async () => {
     const client = await connect((await token("seller")).token);
     const { tools } = await client.listTools();

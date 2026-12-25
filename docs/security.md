@@ -69,7 +69,7 @@ report or `.env`.
 **Reading cards.** The server's own database user sees every card, so cards are read for a person as
 `orgroot_reader`, in a read-only transaction. That role can read only `cards`, and Postgres decides which ones.
 The dashboard's admin sees and edits every card. A card that holds a key in a known format is refused; a
-password in plain words can't be recognized.
+password in plain words can't be recognized. Invisible Unicode tag characters are removed.
 
 The MCP server at `/mcp` has two tools, both read-only. Access is checked again on every request, so a revoked
 token or an exited person loses access at once. A hidden card and a missing card get the same answer.
@@ -87,4 +87,5 @@ SQL or a provider's response text.
 - Someone who controls a machine that Doctor runs on. They can change that machine's results.
 - Traffic without TLS. Use a [reverse proxy](self-hosting.md#tls-and-a-reverse-proxy).
 
-The [server audit](security/server-audit.md) lists what was checked, what wasn't, and what stays open.
+The [server audit](security/server-audit.md) and the [Brain audit](security/brain-audit.md) list what was checked,
+what wasn't, and what stays open.
