@@ -203,7 +203,7 @@ export function Tokens({ person, tokens, publicUrl }: { person: { id: string; na
         </Table>
       )}
       <ConfirmDialog open={asking !== undefined} title={`Revoke the token created ${asking?.created}?`} confirmLabel="Revoke token" busy={busy} onConfirm={() => void revoke()} onCancel={() => setAsking(undefined)}>
-        AI tools that use it stop getting cards at once. This can’t be undone; you can create a new token.
+        AI tools that use it, and Claude apps connected with it, stop getting cards at once. This can’t be undone; you can create a new token.
       </ConfirmDialog>
       {result && (
         <Toast tone={result.ok ? "success" : "failure"} code={result.code} onClose={close}>

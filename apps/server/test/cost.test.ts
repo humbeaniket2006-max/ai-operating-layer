@@ -270,11 +270,16 @@ describe.skipIf(!url)("cost sync (needs ORGROOT_TEST_DATABASE_URL)", () => {
     expect((await providerStates(["anthropic"], 6, db))[0]).toMatchObject({ lastSync: null, error: null, stale: false, sources: 0 });
   });
 
-  it("the timer's round syncs only providers with a key, deletes old scans, and one failure doesn't stop the rest", async () => {
+  it("the timer's round syncs only providers with a key, deletes old scans and expired sign-ins, and one failure doesn't stop the rest", async () => {
     const calls: Call[] = [];
     vi.stubGlobal("fetch", mockFetch({}, calls));
     const e = { ANTHROPIC_ADMIN_KEY: undefined, OPENAI_ADMIN_KEY: OAI, ORGROOT_COST_SYNC_HOURS: 6, ORGROOT_SCAN_RETENTION_DAYS: 90 } as Env;
     expect(enabledProviders(e)).toEqual(["openai"]);
+    await db`insert into teams (path, name) values ('', 'Everyone') on conflict do nothing`;
+    await db`insert into people (name, path, level) values ('Test', '', 1)`;
+    await db`insert into personal_tokens (person_id, token_hash) select id, 'h' from people`;
+    await db`insert into oauth_grants (personal_token_id, client_id) select id, 'c' from personal_tokens`;
+    await db`insert into oauth_secrets (hash, kind, grant_id, expires_at) select 'h', 'access', id, now() - interval '1 second' from oauth_grants`;
     await db`alter table scans rename to scans_gone`;
     try {
       await tick(e, db);
@@ -283,6 +288,7 @@ describe.skipIf(!url)("cost sync (needs ORGROOT_TEST_DATABASE_URL)", () => {
     }
     expect(new Set(calls.map((c) => c.provider))).toEqual(new Set(["openai"]));
     expect((await state()).lastSync).not.toBeNull();
+    expect(await db`select 1 from oauth_grants`).toHaveLength(0);
     expect(log.mock.calls).toEqual([["ORG-DB-503 deleting old scans failed (42P01)"]]);
   });
 

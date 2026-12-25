@@ -19,7 +19,7 @@ export function newToken(prefix = PREFIX, bytes: Buffer = randomBytes(32)): stri
 }
 
 /** The only form a token is stored in. Keyed with ORGROOT_SECRET, so a database copy alone is useless. */
-export const hashToken = (token: string, secret: string, kind: "machine" | "personal" = "machine"): string => createHmac("sha256", secret).update(`${kind}-token:${token}`).digest("hex");
+export const hashToken = (token: string, secret: string, kind: "machine" | "personal" | "oauth" = "machine"): string => createHmac("sha256", secret).update(`${kind}-token:${token}`).digest("hex");
 
 /** Letters, digits, dot, dash, underscore and inner spaces; 1 to 64 characters. */
 export const MACHINE_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}._ -]{0,62}[\p{L}\p{N}._-])?$/u;

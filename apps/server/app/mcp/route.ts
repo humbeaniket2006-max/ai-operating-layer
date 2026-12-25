@@ -4,21 +4,21 @@ import { env } from "../../lib/env";
 import { readLimited, sameOrigin } from "../../lib/http";
 import { errorResponse } from "../../lib/ingest";
 import { MAX_BODY, secondsToWait, serveMcp } from "../../lib/mcp";
-import { findPerson } from "../../lib/people";
+import { challengeHeader, findCaller } from "../../lib/oauth";
 
 export const dynamic = "force-dynamic";
 
-/** POST /mcp: one MCP message, authenticated with a personal token (Authorization: Bearer orgr_pt_...). */
+/** POST /mcp: one MCP message, authenticated with a personal token or a connected app's access token (Authorization: Bearer ...). */
 export async function POST(request: Request): Promise<Response> {
   if (!sameOrigin(request, env().ORGROOT_PUBLIC_URL)) return field(403, "Cross-site request refused.");
   const token = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
   let person;
   try {
-    person = await within(findPerson(token, env().ORGROOT_SECRET), DB_MS);
+    person = await within(findCaller(token), DB_MS);
   } catch (err) {
     return dbFailed("POST /mcp", err);
   }
-  if (!person) return errorResponse("ORG-MCP-401", { headers: { "www-authenticate": "Bearer" } });
+  if (!person) return errorResponse("ORG-MCP-401", { headers: { "www-authenticate": challengeHeader() } });
   const wait = secondsToWait(person.tokenId);
   if (wait) return errorResponse("ORG-MCP-429", { headers: { "retry-after": String(wait) } });
   const body = await readLimited(request, MAX_BODY);

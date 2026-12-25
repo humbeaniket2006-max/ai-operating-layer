@@ -115,6 +115,37 @@ machine that runs Doctor. Otherwise the upload is refused.
 Run one server process. The sign-in limit and the limit on Brain requests are kept in memory, so several
 processes wouldn't share them.
 
+## Connecting the Claude apps
+
+Claude on the web, desktop and mobile connects from Anthropic's servers, so `ORGROOT_PUBLIC_URL` must be a
+public `https://` address with a certificate from a public authority. This is needed only for those apps, not
+for Claude Code, Cursor or Codex on your network.
+
+Publish only what they need, so that the admin sign-in stays on your network:
+
+| Path | For |
+|---|---|
+| `/mcp` | Reading cards |
+| `/oauth/*`, `/.well-known/oauth-*` | Signing in |
+| `/_next/static/*`, `/fonts/*`, `/images/*`, `/icon.svg` | The look of the Connect page |
+
+A Caddy configuration, written from its documentation and not tested:
+
+```
+orgroot.example.com {
+  @claude path /mcp /oauth/* /.well-known/oauth-* /_next/static/* /fonts/* /images/* /icon.svg
+  handle @claude {
+    reverse_proxy 127.0.0.1:3000
+  }
+  handle {
+    respond 404
+  }
+}
+```
+
+You then open the dashboard through an address on your network. Changes in the dashboard are accepted only
+from `ORGROOT_PUBLIC_URL`, so that name must lead to the server inside your network too.
+
 ## Backups
 
 Everything is in Postgres. Back up the database, and keep `.env` somewhere safe and separate: without the

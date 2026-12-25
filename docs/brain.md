@@ -71,7 +71,18 @@ bearer_token_env_var = "ORGROOT_BRAIN_TOKEN"
 ```
 
 Connecting was tested with Claude Code 2.1.358. The Cursor and Codex settings follow their documentation and were not tested.
-The Claude apps (web, desktop, mobile) need OAuth, which Brain doesn't have yet.
+
+**Claude on the web, desktop and mobile**
+
+The server needs a public `https://` address first; see [self-hosting](self-hosting.md#connecting-the-claude-apps).
+
+1. In Claude, add a custom connector with the address `https://<your server>/mcp`.
+2. Claude opens a page on your server. Check the address, paste your personal token and choose Connect.
+
+Claude doesn't see that token. Revoking it on the People page, or marking the person as exited, also cuts off
+the apps connected with it. An app that isn't used for 30 days has to connect again.
+
+This was tested with the official MCP client library, not yet with a Claude app.
 
 The tools are `search_cards` and `get_card`. Error codes are in [errors.md](errors.md), and what is stored in
 [security.md](security.md).

@@ -143,7 +143,7 @@ describe.skipIf(!url)("POST /mcp with the real MCP client (needs ORGROOT_TEST_DA
     for (const bad of [undefined, "Bearer ", `Bearer orgr_pt_${"0".repeat(43)}`, `Bearer ${machine.token}`, `Bearer ${revoked.token}`, `Bearer ${leaver.token}`, `Basic ${revoked.token}`]) {
       const r = await post(bad, LIST);
       expect(r.status).toBe(401);
-      expect(r.headers.get("www-authenticate")).toBe("Bearer");
+      expect(r.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${ENV.ORGROOT_PUBLIC_URL}/.well-known/oauth-protected-resource/mcp", scope="cards:read"`);
       expect(await r.json()).toMatchObject({ code: "ORG-MCP-401" });
     }
     const good = await token("seller");
