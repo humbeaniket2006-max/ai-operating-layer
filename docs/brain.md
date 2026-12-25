@@ -86,7 +86,8 @@ The server needs a public `https://` address first; see [self-hosting](self-host
 Claude doesn't see that token. Revoking it on the People page, or marking the person as exited, also cuts off
 the apps connected with it. An app that isn't used for 30 days has to connect again.
 
-This was tested with the official MCP client library, not yet with a Claude app.
+Tested on 25 December 2026 with a real Claude app and two made-up cards, through a Cloudflare quick tunnel. Claude
+cited the card this person may read, and answered that the restricted one is not in the company brain.
 
 The tools are `search_cards` and `get_card`. Error codes are in [errors.md](errors.md), and what is stored in
 [security.md](security.md).

@@ -10,7 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Sign-in for the Claude apps (OAuth). A person adds `https://<your server>/mcp` as a connector in Claude and
-  confirms with their personal token. Not yet tested with a real Claude app. See `docs/brain.md`.
+  confirms with their personal token. Tested with a real Claude app. See `docs/brain.md`.
 - Security audit of Brain, `docs/security/brain-audit.md`. Saving a card now removes invisible Unicode tag
   characters, and a token can't be created for a person who is being marked as exited.
 - Brain and People pages: write cards, set who can read them, add people, create and revoke their tokens, and

@@ -80,7 +80,7 @@ E1 to E3 were found in the reviews after each build phase.
 
 **Not checked**
 
-- A real Claude app, Cursor and Codex.
+- Cursor and Codex. A real Claude app was tested after the audit, on 2026-12-25; see [brain-oauth.md](brain-oauth.md#tests-that-must-pass).
 - How well a model answers from cards, or resists instructions in one.
-- The Docker image with Brain, Postgres 13 to 15, Supabase, and a real reverse proxy with the path list.
+- Postgres 13 to 15, Supabase, and a real reverse proxy with the path list.
 - Load from many people at once, and timing measured over a network.

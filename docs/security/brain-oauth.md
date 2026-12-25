@@ -1,7 +1,6 @@
 # Sign-in for the Claude apps: design
 
-Status: built on 24 December 2026. Not yet tested with a real Claude app, because that needs a public https
-address. The official MCP client library signs in, reads a card and refreshes its token in the tests.
+Status: built on 24 December 2026. Tested with a real Claude app on 25 December 2026. The official MCP client library signs in, reads a card and refreshes its token in the tests.
 
 Claude on the web, desktop and mobile can't send a personal token. They connect with OAuth: Claude opens an
 Orgroot page in the browser, the person confirms who they are, and Claude gets its own short-lived token.
@@ -81,7 +80,9 @@ becomes public too. Publish only the paths Claude needs; see [self-hosting](../s
 - Two parallel exchanges of one code, or of one refresh token: exactly one succeeds
 - An access token does not open the dashboard or the upload API, and a refresh token does not open `/mcp`
 - No code, token or verifier in the log
-- A real Claude app returns a card. **Not run yet.**
+- A real Claude app returns a card. Run on 25 December 2026 with the Docker image behind a Cloudflare
+  quick tunnel: sign-in works, a card comes back with its ID, and a restricted card stays hidden. How the app
+  reacts to a revoked token was not observed; the tests cover the server's side.
 
 ## Not included
 
