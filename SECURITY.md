@@ -25,5 +25,4 @@ Report those to the server's maintainers.
 
 ## Supported versions
 
-Only the latest commit on the default branch is supported until the first
-release.
+The latest release and the latest commit on the default branch are supported.
