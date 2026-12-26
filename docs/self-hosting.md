@@ -100,8 +100,8 @@ create many tokens at once. Two machines that share a token overwrite each other
 The dashboard uses a machine's latest report only, so running Doctor in several projects doesn't add them up.
 To check one project, run `orgroot doctor` in it without `--upload`.
 
-The steps below run Doctor in its own folder, `~/.orgroot`. Don't use the home folder: Doctor would read
-`~/.cursor/mcp.json` twice and report a duplicate that isn't there.
+The steps below run Doctor in its own folder, `~/.orgroot`. Don't use the home folder: Doctor 0.1.0
+reads the Cursor and Codex configs twice there and reports duplicates that aren't there.
 
 **1. Install Doctor and save the token** (Linux and macOS, Node 22 or newer)
 

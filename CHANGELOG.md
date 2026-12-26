@@ -31,6 +31,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Contributor License Agreement (`CLA.md`), a pull request template, and a Good first
   contributions section in `CONTRIBUTING.md`.
 
+### Fixed
+
+- Doctor: run from the home folder, it read the Cursor and Codex configs twice and reported duplicate servers that
+  weren't there, which lowered the grade.
+
 ## [0.1.0] - 2026-12-17
 
 First release: Doctor and Orgroot Server, both in preview.
