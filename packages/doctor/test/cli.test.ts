@@ -185,6 +185,7 @@ describe("built CLI", () => {
       const r = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: PKG, env: { PATH: env.PATH, HOME: tmp, npm_config_cache: tmp, npm_config_update_notifier: "false" }, encoding: "utf8" });
       const files = (JSON.parse(r.stdout) as { files: { path: string }[] }[])[0]!.files.map((f) => f.path);
       expect(files).toEqual(expect.arrayContaining(["LICENSE", "README.md", "package.json", "dist/cli.js", "dist/rules/known-servers.json"]));
+      expect(files).not.toContain("dist/rules/models.json"); // Advisor's
       expect(files.filter((f) => !/^(LICENSE|README\.md|package\.json|dist\/[\w/-]+(\.d\.ts|\.js)|dist\/rules\/[\w-]+\.json)$/.test(f))).toEqual([]);
     } finally {
       rmSync(tmp, { recursive: true, force: true });

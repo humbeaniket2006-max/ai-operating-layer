@@ -31,6 +31,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Contributor License Agreement (`CLA.md`), a pull request template, and a Good first
   contributions section in `CONTRIBUTING.md`.
 
+## [Doctor 0.1.1] - 2026-12-26
+
+Only `@orgroot/doctor`. Orgroot Server stays at 0.1.0.
+
 ### Fixed
 
 - Doctor: run from the home folder, it read the Cursor and Codex configs twice and reported duplicate servers that
