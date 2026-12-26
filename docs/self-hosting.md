@@ -84,6 +84,128 @@ The Machines page shows the shorter `orgroot doctor --upload`. Install that comm
 Doctor sends one report each time it runs. To keep a machine current, run it on a schedule, at most 60
 times per hour. A machine without an upload for 7 days no longer counts in the dashboard's numbers.
 
+## Connect many machines
+
+Each machine gets its own token, runs one pinned version of Doctor, and uploads once a day. There is no way to
+create many tokens at once. Two machines that share a token overwrite each other's reports.
+
+**What a scheduled run sees**
+
+| Config | Seen |
+|---|---|
+| Set up for the whole computer, in any of the six clients | Yes |
+| Claude Code servers added for one project with `claude mcp add` (kept in `~/.claude.json`) | Yes, for every project |
+| Files inside a project, such as `.mcp.json` or `.cursor/mcp.json` | Only for the folder Doctor runs in |
+
+The dashboard uses a machine's latest report only, so running Doctor in several projects doesn't add them up.
+To check one project, run `orgroot doctor` in it without `--upload`.
+
+The steps below run Doctor in its own folder, `~/.orgroot`. Don't use the home folder: Doctor would read
+`~/.cursor/mcp.json` twice and report a duplicate that isn't there.
+
+**1. Install Doctor and save the token** (Linux and macOS, Node 22 or newer)
+
+Run this as the person who uses the machine, not as root, because Doctor reads that person's configs. Change
+the address first. It asks for the token without showing it, so it stays out of the shell history.
+
+```bash
+ORGROOT_URL=https://orgroot.your-company.internal
+mkdir -p ~/.orgroot && chmod 700 ~/.orgroot
+npm install --prefix ~/.orgroot @orgroot/doctor@0.1.0
+cat > ~/.orgroot/scan.sh <<EOF
+#!/bin/sh
+cd "$HOME/.orgroot" || exit 2
+ORGROOT_TOKEN=\$(cat token) || exit 2
+export ORGROOT_TOKEN
+"$(command -v node)" node_modules/@orgroot/doctor/dist/cli.js doctor --upload "$ORGROOT_URL" > last-run.log 2>&1
+EOF
+printf 'Machine token: '; read -rs TOKEN; printf '%s\n' "$TOKEN" > ~/.orgroot/token; unset TOKEN; echo
+```
+
+Run it once, then look at the result:
+
+```bash
+sh ~/.orgroot/scan.sh; echo "exit code $?"
+tail -n 3 ~/.orgroot/last-run.log
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Uploaded, no critical findings |
+| 1 | Uploaded, at least one critical finding |
+| 2 | Doctor couldn't run, or the upload failed. The log says why. |
+
+The script holds the full path of Node, because a schedule doesn't load your shell settings. If Node moves, for
+example after an update with nvm, repeat step 1.
+
+**2a. Schedule it on Linux, with cron**
+
+```bash
+(crontab -l 2>/dev/null; echo '17 10 * * * /bin/sh "$HOME/.orgroot/scan.sh"') | crontab -
+```
+
+This runs every day at 10:17. A computer that is off or asleep then skips that day.
+
+**2b. Schedule it on macOS, with launchd**
+
+```bash
+PLIST=~/Library/LaunchAgents/local.orgroot.doctor.plist
+mkdir -p ~/Library/LaunchAgents
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.orgroot.doctor</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/sh</string><string>$HOME/.orgroot/scan.sh</string></array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>17</integer></dict>
+</dict>
+</plist>
+EOF
+launchctl bootstrap gui/$(id -u) "$PLIST"
+launchctl kickstart gui/$(id -u)/local.orgroot.doctor
+```
+
+This runs every day at 10:17, or when the Mac wakes up after that. The last line runs it now.
+
+**3. Check that it reports**
+
+The Machines page shows each machine's last upload and what to do about a refused one. A machine that shows no
+upload for more than a day needs a look at its `last-run.log`.
+
+**When someone leaves, or a machine is replaced**
+
+1. On the Machines page, open the machine and revoke its token. Its next upload is refused, and it leaves the
+   dashboard's numbers at once.
+2. On the machine, remove the schedule and the folder. On Linux:
+
+```bash
+crontab -l | grep -v .orgroot/scan.sh | crontab -
+rm -rf ~/.orgroot
+```
+
+On macOS:
+
+```bash
+launchctl bootout gui/$(id -u)/local.orgroot.doctor
+rm -f ~/Library/LaunchAgents/local.orgroot.doctor.plist
+rm -rf ~/.orgroot
+```
+
+If they also have a personal token for Brain, mark them as exited on the People page.
+
+**Update Doctor:** run the `npm install` line from step 1 again with the new version.
+
+Tested on 26 December 2026 with Doctor 0.1.0:
+
+| Step | Ubuntu 24.04, bash and zsh | macOS |
+|---|---|---|
+| 1. Install, run once | Tested | Not tested |
+| 2. Schedule | Tested: cron ran it and the report arrived | Not tested. The file it writes is a valid plist. |
+| Revoke, then remove everything | Tested | Not tested |
+
 ## TLS and a reverse proxy
 
 Doctor uploads only over `https://`, except to localhost, and the session cookie is marked Secure. So put a
