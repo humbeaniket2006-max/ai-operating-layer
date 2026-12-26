@@ -13,4 +13,5 @@
 | AI cost: providers | Tested against responses written from the providers' documentation, not yet against a real account. | |
 | Windows | Doctor knows the Windows config locations and they are covered by tests, but it has never been run on Windows. | |
 | Findings | Doctor checks configuration files only. It doesn't test running MCP servers, and it recognizes secrets by known key formats and by names such as `token` or `password`. | |
+| Servers | The list shows names only, because Doctor doesn't upload package names or URLs. Two different servers with the same name, client and connection type appear as one row. | |
 | First seen | A finding's age starts at its oldest scan that is still kept, so it is never older than `ORGROOT_SCAN_RETENTION_DAYS`. | |

@@ -24,7 +24,7 @@ Source of truth for the self-hosted Orgroot Server UI: the dashboard and workspa
 | `overview.html` | `/` (Overview) |
 | `machines.html` | `/machines` |
 | `machine.html` | `/machines/[id]` |
-| `servers.html` | `/servers` (planned) |
+| `servers.html` | `/servers` |
 | `findings.html` | `/findings` |
 | `cost.html` | `/cost` |
 | `brain.html` | `/brain` |
