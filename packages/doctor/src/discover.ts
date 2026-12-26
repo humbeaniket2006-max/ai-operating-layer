@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { lstat, open, stat } from "node:fs/promises";
+import { lstat, open, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseTree, type Node, type ParseError } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
@@ -187,9 +187,14 @@ export async function discover(e: ScanEnv): Promise<{ parsed: Parsed[]; files: F
   const parsed: Parsed[] = [];
   const files: FileStatus[] = [];
   const findings: Finding[] = [];
+  const seen = new Set<string>();
   for (const s of sources(e)) {
     const r = await readRegularFile(s.path);
     if (r.kind === "missing") continue;
+    // In the home folder, a client's project config is its computer-wide one. Listed first, that one stays.
+    const file = `${s.client} ${await realpath(s.path).catch(() => s.path)}`;
+    if (seen.has(file)) continue;
+    seen.add(file);
     const status = (st: FileStatus["status"]) =>
       files.push(s.note ? { path: s.path, client: s.client, scope: s.scope, status: st, note: s.note } : { path: s.path, client: s.client, scope: s.scope, status: st });
     if (r.kind === "not-a-regular-file") status("not-a-regular-file");

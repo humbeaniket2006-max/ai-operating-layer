@@ -185,3 +185,39 @@ describe.skipIf(!posix)("readRegularFile special files", () => {
     expect(r.findings.map((f) => f.checkId)).toEqual(["config-invalid"]);
   });
 });
+
+describe("run from the home folder", () => {
+  const home = `${TMP}home-run`;
+  const server = { command: "npx", args: ["-y", "pkg@1.0.0"] };
+  const run = (cwd: string) => scan({ home, cwd, env: {}, platform: "linux" });
+  beforeAll(() => {
+    for (const d of [".cursor", ".codex", "work/.cursor", ".codeium/windsurf"]) mkdirSync(`${home}/${d}`, { recursive: true });
+    writeFileSync(`${home}/.cursor/mcp.json`, JSON.stringify({ mcpServers: { one: server } }));
+    writeFileSync(`${home}/.codex/config.toml`, '[mcp_servers.two]\ncommand = "npx"\nargs = ["-y", "other@1.0.0"]\n');
+  });
+  afterAll(() => rmSync(home, { recursive: true, force: true }));
+
+  it("reads a config that is both computer-wide and the project's once", async () => {
+    const r = await run(home);
+    expect(r.servers.map((s) => [s.name, s.client, s.scope])).toEqual([["one", "cursor", "global"], ["two", "codex", "global"]]);
+    expect(r.files).toHaveLength(2);
+    expect(r.findings).toEqual([]);
+    expect(r.scores).toEqual((await run(`${home}/work`)).scores); // the folder doesn't change the grade
+  });
+
+  it("still reports a real duplicate in a project", async () => {
+    writeFileSync(`${home}/work/.cursor/mcp.json`, JSON.stringify({ mcpServers: { copy: server } }));
+    expect((await run(`${home}/work`)).findings.map((f) => f.checkId)).toEqual(["duplicate-server", "duplicate-server"]);
+  });
+
+  it.runIf(posix)("knows the same file under another path, but keeps it for each client", async () => {
+    symlinkSync(home, `${TMP}home-link`);
+    symlinkSync(`${home}/.cursor/mcp.json`, `${home}/.codeium/windsurf/mcp_config.json`);
+    try {
+      const r = await run(`${TMP}home-link`);
+      expect(r.servers.map((s) => [s.client, s.scope])).toEqual([["cursor", "global"], ["codex", "global"], ["windsurf", "global"]]);
+    } finally {
+      rmSync(`${TMP}home-link`);
+    }
+  });
+});
