@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Guide for connecting many machines, with a daily schedule for Linux and macOS. See `docs/self-hosting.md`.
+- Servers page: every MCP server found in the latest scans, with its client, connection type, machines and teams.
 - Sign-in for the Claude apps (OAuth). A person adds `https://<your server>/mcp` as a connector in Claude and
   confirms with their personal token. Tested with a real Claude app. See `docs/brain.md`.
 - Security audit of Brain, `docs/security/brain-audit.md`. Saving a card now removes invisible Unicode tag

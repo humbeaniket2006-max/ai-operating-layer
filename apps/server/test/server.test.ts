@@ -293,13 +293,14 @@ describe.skipIf(!dbUrl)("built server ready, bound to 127.0.0.1: sign-in flow", 
   it("answers the new pages on a server without provider keys", async () => {
     const cookie = (await signIn(PASSWORD)).headers.get("set-cookie")!.split(";")[0]!;
     const [m] = await database.db<{ id: string }[]>`select id from machines where name = 'cli-laptop'`;
-    for (const [path, has] of [["/", "Org grade"], ["/findings", "open findings"], [`/machines/${m!.id}`, "Headline grade"], ["/cost", "AI cost is off"], ["/settings", "ORGROOT_SCAN_RETENTION_DAYS"]] as const) {
+    for (const [path, has] of [["/", "Org grade"], ["/servers", "MCP server"], ["/findings", "open findings"], [`/machines/${m!.id}`, "Headline grade"], ["/cost", "AI cost is off"], ["/settings", "ORGROOT_SCAN_RETENTION_DAYS"]] as const) {
       const r = await go(path, { headers: { cookie } });
       expect(r.status, path).toBe(200);
       expect((await r.text()).replaceAll("<!-- -->", ""), path).toContain(has);
     }
     expect((await go("/machines/999999", { headers: { cookie } })).status).toBe(404);
     expect((await go("/findings")).status).toBe(307);
+    expect((await go("/servers")).headers.get("location")).toMatch(/\/login$/);
   });
 
   it("serves Brain cards over /mcp without a session, and logs neither the search nor the token", async () => {

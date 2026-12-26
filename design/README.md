@@ -24,6 +24,7 @@ Source of truth for the self-hosted Orgroot Server UI: the dashboard and workspa
 | `overview.html` | `/` (Overview) |
 | `machines.html` | `/machines` |
 | `machine.html` | `/machines/[id]` |
+| `servers.html` | `/servers` |
 | `findings.html` | `/findings` |
 | `cost.html` | `/cost` |
 | `brain.html` | `/brain` |
@@ -44,7 +45,7 @@ All numbers in the screens are sample data for layout. The real app shows only r
 
 | File | Size | Used for |
 |---|---|---|
-| `glass-box.png` | 200 px | Empty state: no machines yet |
+| `glass-box.png` | 200 px | Empty state: no machines yet, no servers |
 | `glass-gauge.png` | 200 px | Empty state: AI cost is off |
 | `glass-folder.png` | 200 px | Empty state: no open findings, no cards |
 | `glass-terminal.png` | 200 px | Panel error (ORG-UI-500) |

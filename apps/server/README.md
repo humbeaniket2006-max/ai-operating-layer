@@ -24,4 +24,6 @@ Provider responses come from `test/fixtures/cost`. No test calls a real provider
 
 ## License
 
+Copyright (C) 2026 Aniket Humbe
+
 [AGPL-3.0-only](LICENSE). The rest of the repository is Apache-2.0.

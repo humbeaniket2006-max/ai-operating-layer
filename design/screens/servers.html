@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orgroot · Servers</title>
+<link rel="icon" href="../brand/favicon.svg">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="overview.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="5" r="3" fill="currentColor"></circle><path d="M13 8v6M13 14c-4 0-7 3-8 8M13 14c4 0 7 3 8 8M13 14v8"></path></svg>orgroot</a>
+<div class="instance"><span>Self-hosted instance</span><span class="mono" style="color:var(--text)">orgroot.acme.internal</span></div>
+<nav class="nav" aria-label="App"><a href="overview.html">Overview</a><a href="machines.html">Machines</a><a href="servers.html" aria-current="page">Servers</a><a href="findings.html">Findings<span class="count">3</span></a><a href="cost.html">AI cost</a><a href="brain.html">Brain</a><a href="people.html">People</a><a href="settings.html">Settings</a></nav>
+<div class="side-foot"><span style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span class="dot"></span>All systems working</span><div style="margin-top:10px">v0.1.0 · configuration comes from your .env</div><a href="login.html" style="display:inline-block;margin-top:10px">Sign out</a></div>
+</aside>
+<main class="main"><div class="wrap">
+
+<div class="head"><div><div class="eyebrow">Servers</div><h1 class="title">9 MCP servers <span class="soft">across 8 machines.</span></h1></div></div>
+<section class="card rise" style="margin-top:24px" aria-label="Servers">
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Server</th><th>Client</th><th>Connection</th><th>Machines</th><th>Teams</th></tr></thead><tbody>
+<tr><td>github</td><td>Claude Code, VS Code</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">aniket-laptop</a>, <a href="machine.html">build-runner-02</a>, <a href="machine.html">priya-mbp</a><details><summary>+3 more</summary><a href="machine.html">rahul-desktop</a>, <a href="machine.html">sara-laptop</a>, <a href="machine.html">dev-mbp-04</a></details></td><td>Engineering, Growth, Marketing</td></tr>
+<tr><td>notion</td><td>Claude Desktop</td><td>Remote (http)</td><td class="mono"><a href="machine.html">aniket-laptop</a>, <a href="machine.html">priya-mbp</a>, <a href="machine.html">sara-laptop</a></td><td>Growth, Marketing</td></tr>
+<tr><td>browser</td><td>Cursor</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">dev-mbp-04</a>, <a href="machine.html">priya-mbp</a></td><td>Engineering, Marketing</td></tr>
+<tr><td>postgres</td><td>Claude Code</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">build-runner-02</a>, <a href="machine.html">rahul-desktop</a></td><td>Engineering</td></tr>
+<tr><td>slack</td><td>Claude Code</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">build-runner-02</a>, <a href="machine.html">design-imac</a></td><td>Engineering, No team</td></tr>
+<tr><td>analytics</td><td>Cursor</td><td>Remote (http)</td><td class="mono"><a href="machine.html">aniket-laptop</a></td><td>Growth</td></tr>
+<tr><td>deploy</td><td>Codex</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">build-runner-02</a></td><td>Engineering</td></tr>
+<tr><td>filesystem</td><td>Windsurf</td><td>Local (stdio)</td><td class="mono"><a href="machine.html">qa-laptop</a></td><td>No team</td></tr>
+<tr><td>linear</td><td>VS Code</td><td>Remote (sse)</td><td class="mono"><a href="machine.html">dev-mbp-04</a></td><td>Engineering</td></tr>
+</tbody></table></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--border-soft);font-size:13px;color:var(--muted)"><span>Showing 9 of 9</span><div style="display:flex;gap:8px"><button class="btn secondary sm" type="button" disabled>Previous</button><button class="btn secondary sm" type="button" disabled>Next</button></div></div>
+</section>
+
+<h2 style="margin:40px 0 12px;font-weight:500;font-size:17px">Empty state</h2>
+<section class="card"><div class="empty"><img src="../images/glass-box.png" alt="" width="96" height="96" style="mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 70%);mask-image:radial-gradient(circle,#000 52%,transparent 70%)"><h3>No MCP servers</h3><p>No machine has a current scan. Servers appear here after Doctor runs with --upload.</p></div></section>
+
+</div></main>
+</div>
+</body>
+</html>
